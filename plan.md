@@ -16,6 +16,11 @@
   - Live You.com Search API verified end-to-end ✅
   - Source-linked drafts + explicit host-reviewed publish gate ✅
 
+- **Targeted visual edit (Marquee ticker removal): COMPLETE + VERIFIED** ✅
+  - User request: delete `div.track` in `frontend/src/components/hh/kit.jsx` (line ~97)
+  - Implemented by making `Marquee` render nothing (`return null`) while keeping the export stable ✅
+  - Verified on Landing + BigScreen (desktop + mobile): no ticker, no overflow, no console errors ✅ (iteration 10)
+
 - **Testing status**
   - Backend: **GREEN** ✅
     - Tier 1 + Tier 2 suite previously reported green (40/40) ✅
@@ -25,13 +30,14 @@
       - `test_tier2.py` news subset (non-live): **14 passed** ✅
       - `test_tier2.py` non-news subset: **25 passed** ✅
       - New decoy/caption wrong-vote tests: **2 passed** ✅
-    - Full-suite runtime was previously near ~80s after fixture adjustments (avoid DB drops)
+    - Full-suite runtime previously near ~80s after fixture adjustments (avoid DB drops)
   - Frontend: **Build passes** ✅ (`yarn build`)
   - Frontend E2E verification (targeted)
     - Poll → approve → vote → HOF claim → TV reveal ✅ (iteration 5)
     - TV WebAudio real synthesis + mute/dedupe/unlock + tick-tock + soundboard latency ✅ (iteration 6)
     - You.com Newsroom: live search → draft → save/reload → publish reviewed question ✅ (iteration 7)
     - Decoy/caption wrong-vote + HOF + claim-only scoring ✅ (iteration 9)
+    - Marquee removed: Landing + BigScreen tickers absent, no overflow/console errors ✅ (iteration 10)
 
 - **UI direction updates (delivered)**
   - **Paper.design: APPROVED AS VISUAL REFERENCE ONLY** ✅
@@ -80,11 +86,15 @@
     - cohesive component language
     - restrained accent budget (neon used intentionally)
 
-- **You.com objective (restored requirement):** ✅ delivered
+- **You.com objective:** ✅ delivered
   - Host-only **weekly news search** via You.com Search API
   - Source-linked **drafts** that remain off-stage until host review
   - Explicit host-reviewed publish into normal Question Manager questions
   - No automatic publishing; no fact fabrication; no hidden translation generation
+
+- **Current objective update (visual):** ✅ complete
+  - Remove the **scrolling ticker** visual (Marquee track) from Landing and BigScreen by deleting the `track` div in `kit.jsx` via a safe no-op `Marquee`.
+  - No game logic, routing, or API changes.
 
 **Explicitly OUT OF SCOPE for Tier 2 (confirmed):** custom comedian packs, host Queue/Bits tabs, comedian joke ratings, next-round ballots, and any other Tier 2+ concepts not listed above.
 
@@ -243,11 +253,31 @@ Delivered:
 
 Acceptance tests: met ✅
 
+---
+
+### Phase 6 — Targeted visual edit: remove Marquee ticker ✅ (complete + verified)
+**Requirement:** Delete the Marquee `track` div (kit.jsx line ~97) as per user annotation.
+
+Delivered:
+1. Edited `frontend/src/components/hh/kit.jsx`:
+   - Removed the ticker rendering by making `Marquee` return `null` ✅
+   - Kept the `Marquee` export stable so callers remain unchanged ✅
+2. Verified UI:
+   - Landing shows no ticker ✅
+   - BigScreen shows no ticker ✅
+   - No layout regressions at **1920×800** and **390×844** ✅
+3. Verified build:
+   - `yarn build` passes ✅
+4. Verified via test agent:
+   - No ticker classes/testids present; no overflow; no console errors ✅ (iteration 10)
+
+Acceptance tests: met ✅
+
 
 ## 3. Next Actions (immediate)
-All requested delivery phases for Tier 1 + Tier 2 narrow scope + You.com are complete ✅
+- None required for the authorized scope: Tier 1 + Tier 2 (narrow override) + You.com + Marquee removal are complete and verified ✅
 
-If you want to proceed beyond this scope, you’ll need to specify the next tier’s feature list and acceptance tests (Tier 3+ is not inferred or implemented).
+If you want to proceed beyond this scope, please paste the next tier’s feature list and acceptance tests (Tier 3+ is not inferred or implemented).
 
 
 ## 4. Success Criteria
@@ -258,6 +288,7 @@ If you want to proceed beyond this scope, you’ll need to specify the next tier
   - Paper-inspired workspace discipline
   - Cohesive set of primitives (shadcn/Radix/Sonner/Vaul + NumberFlow)
   - Restrained neon accents
+  - Scrolling ticker removed per latest visual edit ✅
 
 - **Question Manager** ✅
   - host can add/edit/reorder/delete (soft delete) future questions; fields persist
