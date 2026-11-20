@@ -10,6 +10,7 @@ import { ANSWER, LangToggle, LoadingStage, ReconnectBadge, Shape, TimerBar, fmtS
 import { deviceId, errCode, normCode, postRetry } from "@/lib/api";
 import { LINES } from "@/i18n";
 import WrongCode from "@/pages/WrongCode";
+import { PollPhone } from "@/components/hh/Polls";
 
 function seedOf(s) {
   let h = 0;
@@ -88,6 +89,8 @@ export default function Play() {
   let body;
   if (me.hidden) {
     body = <Screen testid="play-hidden"><p className="text-xl font-semibold text-[var(--hh-muted)]">{t("hidden_note")}</p></Screen>;
+  } else if (state.poll && phase.startsWith("poll_")) {
+    body = <PollPhone key={state.poll.id} s={state} cd={cd} code={code} device={dev} refresh={refresh} />;
   } else if (phase === "lobby" || phase === "cold_open") {
     body = (
       <Screen testid="play-lobby">
@@ -124,7 +127,7 @@ export default function Play() {
     } else if (myOpt != null) {
       const a = ANSWER[myOpt];
       body = (
-        <Screen testid="play-locked-in" bg={a.color} color="#000">
+        <Screen testid="play-locked-in" bg="var(--hh-surface)" color="var(--hh-text)">
           <motion.div initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 15 }}
             className="w-28 h-28 flex items-center justify-center border-2 border-black bg-black/10"><Shape shape={a.shape} size={72} /></motion.div>
           <h1 className="mt-6 text-5xl font-extrabold text-white" style={{ textShadow: "3px 3px 0 #000" }}>{t("locked_in_title")}</h1>
@@ -143,15 +146,15 @@ export default function Play() {
             <TimerBar fraction={cd.fraction} frozen={cd.frozen} testid="play-countdown-bar" />
             <p className="mt-2 text-base font-semibold leading-snug line-clamp-3" data-testid="play-question-text">{q[`text_${lang}`]}</p>
           </div>
-          <div className="flex-1 grid grid-cols-2 grid-rows-2 gap-2 p-2">
+          <div className="hh-phone-choices flex-1 grid grid-cols-1 gap-3 p-4">
             {q.options.map((o, i) => {
               const a = ANSWER[i];
               return (
                 <motion.button key={i} whileTap={{ scale: 0.97 }} onClick={() => answer(i)} data-testid={`play-answer-${a.key}`}
-                  className="relative flex flex-col justify-between items-start p-3 border-2 border-black text-left min-h-[120px]"
-                  style={{ background: a.color, boxShadow: "4px 4px 0 #000" }} aria-label={pick(o)}>
+                  className="hh-phone-choice relative flex items-center gap-4 p-4 border-2 text-left min-h-[82px]"
+                  style={{ background: "var(--hh-surface)", borderColor:"var(--hh-line)", boxShadow: "4px 4px 0 #000" }} aria-label={pick(o)}>
                   <Shape shape={a.shape} size={34} />
-                  <span className="text-white font-extrabold text-xl leading-tight break-words" style={{ textShadow: "2px 2px 0 #000" }}>{o[lang] || o.en}</span>
+                  <span className="text-white font-semibold text-lg leading-snug break-words">{o[lang] || o.en}</span>
                 </motion.button>
               );
             })}
@@ -226,7 +229,7 @@ export default function Play() {
           <Pause size={16} /> {t("paused")}
         </div>
       )}
-      {React.cloneElement(body, { key: (body.props && body.props.testid) || "body" })}
+      {React.cloneElement(body, { key: state.poll?.id || (body.props && body.props.testid) || "body" })}
     </div>
   );
 }

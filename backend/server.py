@@ -1,10 +1,15 @@
 import asyncio
+import copy
+import hashlib
 import logging
 import os
 import random
 import secrets
 import time
 import uuid
+import sys
+from tier2 import Tier2, POLL_PHASES, SOUNDS, PRESETS, QuestionInput
+from news import NewsService
 from contextlib import suppress
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -13,7 +18,7 @@ from typing import Optional, Dict, Any
 from dotenv import load_dotenv
 from fastapi import APIRouter, Body, FastAPI, HTTPException, Query
 from motor.motor_asyncio import AsyncIOMotorClient
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from pymongo import ASCENDING, DESCENDING, IndexModel, ReturnDocument
 from pymongo.errors import DuplicateKeyError
 from starlette.middleware.cors import CORSMiddleware
@@ -40,6 +45,9 @@ def _ttl():
 
 
 INDEXES: dict = {
+    # Private reusable material outlives individual rooms; no player data is stored here.
+    "decks": [IndexModel([("id", ASCENDING)], name="id", unique=True),
+              IndexModel([("owner_hash", ASCENDING), ("create_request_id", ASCENDING)], name="owner_request", unique=True)],
     "rooms": [IndexModel([("code", ASCENDING)], name="code", unique=True), _ttl(),
               IndexModel([("phase", ASCENDING)], name="phase")],
     "questions": [IndexModel([("id", ASCENDING)], name="id", unique=True),
@@ -154,6 +162,8 @@ def current_entry(room: dict):
 def next_action(room: dict) -> str:
     phase = room["phase"]
     flat = room.get("flat", [])
+    if phase in POLL_PHASES:
+        return {"poll_open": "poll_lock", "poll_review": "poll_vote", "poll_vote": "poll_finish", "poll_hof": "poll_resume"}[phase]
     if phase == "lobby":
         return "start_show"
     if phase == "cold_open":
@@ -187,6 +197,73 @@ class CreateRoom(BaseModel):
     sound_on: bool = True
     night_preset: str = "demo"
     load_demo: bool = False
+    deck_id: Optional[str] = None
+    owner_key: Optional[str] = None
+
+
+class DeckIdentity(BaseModel):
+    owner_key: str = Field(min_length=16, max_length=100)
+    name: str = Field(min_length=1, max_length=80)
+    description: str = Field(default="", max_length=240)
+    client_request_id: str = Field(min_length=8, max_length=100)
+
+    @field_validator("name", "description", mode="before")
+    @classmethod
+    def trim_fields(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class DeckInput(DeckIdentity):
+    questions: list[QuestionInput] = Field(min_length=1, max_length=100)
+
+
+def library_owner(key: Optional[str]) -> str:
+    if not isinstance(key, str) or not 16 <= len(key) <= 100:
+        raise HTTPException(403, "deck_key_required")
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
+def deck_public(deck: dict) -> dict:
+    return {k: copy.deepcopy(deck[k]) for k in ("id", "name", "description", "questions", "created_at", "updated_at")}
+
+
+async def owned_deck(deck_id: str, key: Optional[str]) -> dict:
+    deck = await db.decks.find_one({"id": deck_id, "owner_hash": library_owner(key)}, {"_id": 0})
+    if not deck:
+        raise HTTPException(404, "deck_not_found")
+    return deck
+
+
+def deck_questions(questions: list[QuestionInput]) -> list:
+    result = []
+    for index, q in enumerate(questions):
+        item = q.model_dump(exclude={"client_request_id"})
+        item["id"] = uuid.uuid4().hex
+        item["index"] = index
+        item["text_en"] = item["text_en"].strip()
+        item["text_vi"] = item["text_vi"].strip() or item["text_en"]
+        for option in item["options"]:
+            option["en"] = option["en"].strip()
+            option["vi"] = option["vi"].strip() or option["en"]
+        item["custom_time"] = True
+        result.append(item)
+    return result
+
+
+async def save_new_deck(body: DeckInput) -> dict:
+    owner = library_owner(body.owner_key)
+    existing = await db.decks.find_one({"owner_hash": owner, "create_request_id": body.client_request_id}, {"_id": 0})
+    if existing:
+        return existing
+    stamp = now_ms()
+    deck = {"id": uuid.uuid4().hex, "owner_hash": owner, "name": body.name, "description": body.description,
+            "questions": deck_questions(body.questions), "created_at": stamp, "updated_at": stamp,
+            "create_request_id": body.client_request_id, "processed_requests": []}
+    try:
+        await db.decks.insert_one(copy.deepcopy(deck))
+        return deck
+    except DuplicateKeyError:
+        return await db.decks.find_one({"owner_hash": owner, "create_request_id": body.client_request_id}, {"_id": 0})
 
 
 class JoinBody(BaseModel):
@@ -314,6 +391,8 @@ async def maybe_auto_lock(room: dict) -> bool:
 
 
 async def tick_room(room: dict) -> bool:
+    if room.get("phase") == "poll_open":
+        return await t2.tick(room)
     if room.get("phase") != "question_open":
         return False
     changed = False
@@ -341,7 +420,7 @@ async def tick_room(room: dict) -> bool:
 async def ticker_loop():
     while True:
         try:
-            rooms = await db.rooms.find({"phase": "question_open"}, {"_id": 0}).to_list(200)
+            rooms = await db.rooms.find({"phase": {"$in": ["question_open", "poll_open"]}}, {"_id": 0}).to_list(200)
             for r in rooms:
                 await tick_room(r)
         except Exception as exc:  # never die
@@ -368,7 +447,11 @@ async def recompute(room: dict, revealed: list):
 async def open_question(room: dict, qi: int):
     entry = room["flat"][qi]
     q = await db.questions.find_one({"id": entry["qid"]}, {"_id": 0})
-    limit_s = entry["time"] if entry["time"] != 20 else q.get("time_limit_s", 20)
+    if q["round_type"] == "poll":
+        await bump(room["code"], {"question_index": qi, "round_index": entry["round_index"]})
+        await t2.start(await get_room(room["code"]), q["text_en"], q["text_vi"], q.get("time_limit_s", 45), scheduled=True, media_hint=q.get("media_hint", ""), qid=q["id"])
+        return
+    limit_s = q.get("time_limit_s", 20) if q.get("custom_time") else (entry["time"] if entry["time"] != 20 else q.get("time_limit_s", 20))
     limit = int(limit_s * 1000)
     now = now_ms()
     await db.answers.delete_many({"question_id": q["id"]})
@@ -403,6 +486,8 @@ async def do_reveal(room: dict):
     fastest = min(correct, key=lambda a: a["ms_taken"]) if correct else None
     wrong_counts = [(c, i) for i, c in enumerate(counts) if i != q["correct_index"] and c > 0]
     popular_wrong = max(wrong_counts) if wrong_counts else None
+    if room["settings"].get("sound_on", True):
+        await add_event(room, "sound", {"sound": "ding" if correct else "buzz"})
     await bump(room["code"], {
         "phase": "reveal", "phase_ends_at": None, "frozen": False, "revealed": revealed, "phase_started_at": now_ms(),
         "phase_data": {"qid": q["id"], "counts": counts,
@@ -412,6 +497,7 @@ async def do_reveal(room: dict):
 
 async def show_scoreboard(room: dict, round_end: bool):
     teams = await db.teams.find({"room_code": room["code"], "hidden": False}, {"_id": 0}).to_list(100)
+    t2.scores(room, teams)
     ranked = rank_teams(teams)
     new_ranks = {t["id"]: i + 1 for i, t in enumerate(ranked)}
     prev = room.get("rank_snapshot") or {}
@@ -429,6 +515,11 @@ async def show_scoreboard(room: dict, round_end: bool):
 
 async def do_next(room: dict):
     phase = room["phase"]
+    if phase in POLL_PHASES:
+        await t2.next(room)
+        return
+    if phase == "reveal" and await t2.start_wrong_vote(room):
+        return
     flat = room["flat"]
     qi = room.get("question_index", -1)
     if phase == "lobby":
@@ -480,6 +571,9 @@ async def build_state(room: dict, role: str, me: Optional[dict]) -> dict:
         q = await db.questions.find_one({"id": entry["qid"]}, {"_id": 0})
     teams = await db.teams.find({"room_code": room["code"]}, {"_id": 0}).sort("number", 1).to_list(100)
     visible = [t for t in teams if not t.get("hidden")]
+    t2.scores(room, teams)
+    if me:
+        t2.scores(room, [me])
     ranked = rank_teams(visible)
     rank_of = {t["id"]: i + 1 for i, t in enumerate(ranked)}
     pd = room.get("phase_data") or {}
@@ -588,6 +682,7 @@ async def build_state(room: dict, role: str, me: Optional[dict]) -> dict:
                        "rank": rank_of.get(t["id"]), "answered": any(a["team_id"] == t["id"] for a in answers)}
                       for t in teams],
         }
+    await t2.state(room, role, me, teams, s)
     return s
 
 
@@ -602,21 +697,71 @@ async def meta():
     return {"puns": SD.PUNS, "emoji": SD.EMOJI}
 
 
+@api.get("/question-bank")
+async def question_bank(owner_key: Optional[str] = None):
+    library_owner(owner_key)
+    return {"questions": [{**copy.deepcopy(q), "id": f"seed-{i}", "index": i}
+                          for i, q in enumerate(SD.QUESTIONS) if q["round_type"] in ("classic", "poll")]}
+
+
+@api.get("/decks")
+async def list_decks(owner_key: Optional[str] = None):
+    owner = library_owner(owner_key)
+    decks = await db.decks.find({"owner_hash": owner}, {"_id": 0}).sort("updated_at", DESCENDING).to_list(200)
+    return {"decks": [deck_public(deck) for deck in decks]}
+
+
+@api.post("/decks")
+async def create_deck(body: DeckInput):
+    return {"deck": deck_public(await save_new_deck(body))}
+
+
+@api.post("/decks/{deck_id}")
+async def update_deck(deck_id: str, body: DeckInput):
+    deck = await owned_deck(deck_id, body.owner_key)
+    if body.client_request_id in deck.get("processed_requests", []):
+        return {"deck": deck_public(deck)}
+    update = {"name": body.name, "description": body.description, "questions": deck_questions(body.questions), "updated_at": now_ms()}
+    await db.decks.update_one({"id": deck_id, "owner_hash": library_owner(body.owner_key),
+                               "processed_requests": {"$ne": body.client_request_id}},
+                              {"$set": update, "$addToSet": {"processed_requests": body.client_request_id}})
+    return {"deck": deck_public(await owned_deck(deck_id, body.owner_key))}
+
+
+@api.post("/rooms/{code}/save-deck")
+async def save_room_deck(code: str, body: DeckIdentity, key: Optional[str] = None):
+    room = await get_room(code)
+    require_host(room, key)
+    questions = await t2.list_questions(room)
+    if not questions:
+        raise HTTPException(409, "keep_one_question")
+    try:
+        payload = DeckInput(**body.model_dump(), questions=questions)
+    except ValueError:
+        raise HTTPException(422, "invalid_deck")
+    return {"deck": deck_public(await save_new_deck(payload))}
+
+
 @api.post("/rooms")
 async def create_room(body: CreateRoom):
     created = datetime.now(timezone.utc)
     expire = created + ROOM_TTL
     host_key = secrets.token_urlsafe(12)
     preset = "full" if body.night_preset == "full" else "demo"
+    selected_deck = await owned_deck(body.deck_id, body.owner_key) if body.deck_id else None
     room = None
     for _ in range(20):
         code = gen_code()
         if await db.rooms.find_one({"code": code}, {"_id": 1}):
             continue
         qdocs = []
-        for i, q in enumerate(SD.QUESTIONS):
-            qdocs.append({**q, "id": uuid.uuid4().hex, "room_code": code, "index": i, "expire_at": expire})
-        plan = build_round_plan(preset, qdocs)
+        source_questions = selected_deck["questions"] if selected_deck else SD.QUESTIONS
+        for i, q in enumerate(source_questions):
+            qdocs.append({**copy.deepcopy(q), "id": uuid.uuid4().hex, "room_code": code, "index": i, "expire_at": expire})
+        # Preserve every question and poll in the comedian's selected order.
+        plan = ([{"key": "custom_deck", "name_en": selected_deck["name"], "name_vi": selected_deck["name"],
+                  "time": 20, "question_ids": [q["id"] for q in qdocs]}]
+                if selected_deck else build_round_plan(preset, qdocs))
         links = {k: (body.follow_links.get(k) or "").strip()[:200] for k in ("zalo", "facebook", "instagram", "tiktok")}
         room = {
             "code": code, "host_key": host_key, "host_name": body.host_name.strip()[:40] or "The Comedian",
@@ -629,6 +774,8 @@ async def create_room(body: CreateRoom):
             "frozen": False, "round_plan": plan, "flat": flatten_plan(plan), "round_index": -1, "question_index": -1,
             "revealed": [], "rank_snapshot": {}, "version": 1, "comedian_meter": 0, "blackout": False, "team_seq": 0,
             "created_at": created, "expire_at": expire,
+            "deck_id": selected_deck["id"] if selected_deck else None,
+            "deck_name": selected_deck["name"] if selected_deck else None,
         }
         try:
             await db.rooms.insert_one(dict(room))
@@ -765,10 +912,35 @@ async def host_action(code: str, action: str, key: Optional[str] = Query(None), 
     flat = room["flat"]
     qi = room.get("question_index", -1)
 
-    if action == "next":
+    if action == "poll_start":
+        source = None
+        if body.get("question_id"):
+            source = await db.questions.find_one({"room_code": room["code"], "id": body["question_id"], "round_type": "poll", "deleted": {"$ne": True}}, {"_id": 0})
+            if not source:
+                raise HTTPException(404, "question_not_found")
+        elif body.get("preset") is not None:
+            preset = body["preset"]
+            if not isinstance(preset, int) or preset not in range(len(PRESETS)):
+                raise HTTPException(400, "bad_prompt")
+            source = {"text_en": PRESETS[preset][0], "text_vi": PRESETS[preset][1]}
+        source = source or body
+        limit = body.get("time_limit_s", source.get("time_limit_s", 45))
+        if not isinstance(limit, int):
+            raise HTTPException(400, "bad_prompt")
+        await t2.start(room, str(source.get("text_en", "")), str(source.get("text_vi", "")), limit, media_hint=source.get("media_hint", ""))
+    elif action == "poll_moderate":
+        await t2.moderate(room["code"], body)
+    elif action == "sound":
+        sound = body.get("sound")
+        if sound not in SOUNDS:
+            raise HTTPException(400, "bad_sound")
+        if room["settings"].get("sound_on", True):
+            await add_event(room, "sound", {"sound": sound})
+            await bump(room["code"])
+    elif action == "next":
         await do_next(room)
     elif action == "add_time":
-        if phase != "question_open":
+        if phase not in ("question_open", "poll_open"):
             raise HTTPException(409, "no_timer")
         if room.get("frozen"):
             await bump(code.upper(), {"phase_data.frozen_remaining_ms": (room["phase_data"].get("frozen_remaining_ms") or 0) + 10000},
@@ -822,7 +994,7 @@ async def host_action(code: str, action: str, key: Optional[str] = Query(None), 
         await db.answers.delete_many({"room_code": room["code"]})
         await db.teams.update_many({"room_code": room["code"]}, {"$set": {
             "brain_points": 0, "laugh_points": 0, "streak": 0, "cold": 0, "best_streak": 0, "fast_wrong_count": 0, "total_ms": 0, "dong": 50000}})
-        await bump(room["code"], {"phase": "lobby", "status": "lobby", "phase_data": {}, "phase_ends_at": None, "frozen": False,
+        await bump(room["code"], {"active_poll": None, "laugh_awards": {}, "hof_done": [], "phase": "lobby", "status": "lobby", "phase_data": {}, "phase_ends_at": None, "frozen": False,
                                   "round_index": -1, "question_index": -1, "revealed": [], "rank_snapshot": {}, "blackout": False,
                                   "phase_started_at": now_ms()})
         await log_decision(room, "room", "reset", "allow", "room reset", "host")
@@ -868,6 +1040,10 @@ async def host_action(code: str, action: str, key: Optional[str] = Query(None), 
     return {"ok": True}
 
 
+t2 = Tier2(sys.modules[__name__])
+t2.register(api)
+news = NewsService(sys.modules[__name__])
+news.register(api)
 app.include_router(api)
 app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),
                    allow_methods=["*"], allow_headers=["*"])
@@ -875,6 +1051,7 @@ app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=os.envi
 
 @app.on_event("startup")
 async def startup():
+    await news.setup()
     app.state.index_task = asyncio.create_task(ensure_indexes())
     app.state.ticker = asyncio.create_task(ticker_loop())
 

@@ -1,7 +1,7 @@
 import React from "react";
 import "@/App.css";
 import { BrowserRouter, Route, Routes, useParams } from "react-router-dom";
-import { Toaster } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
 import { LangProvider } from "@/lib/lang";
 import Landing from "@/pages/Landing";
 import HostSetup from "@/pages/HostSetup";
@@ -33,8 +33,10 @@ export default function App() {
         </BrowserRouter>
         <Toaster
           position="top-center"
+          visibleToasts={3}
+          closeButton
           toastOptions={{
-            style: { background: "#1F1F2B", color: "#F5F5F7", border: "2px solid #000", boxShadow: "4px 4px 0 #000", borderRadius: 0, fontFamily: "Be Vietnam Pro", fontWeight: 600 },
+            style: { background: "var(--hh-raised)", color: "var(--hh-text)", border: "1px solid var(--hh-line)", borderRadius: 0, fontFamily: "inherit", fontWeight: 500 },
           }}
         />
       </div>

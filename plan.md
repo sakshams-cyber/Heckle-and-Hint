@@ -1,129 +1,299 @@
-# STATUS (Tier 1): COMPLETE — backend 15/15 pytest green; testing agent iteration_1: backend 32/33 (1 flaky timeout), frontend core flows pass; fixes applied (code normalisation strips I/O, host radar overflow, ended heading). Waiting for user to type "Tier 2".
+# STATUS
+- **Tier 1: COMPLETE** — backend pytest green; frontend core flows pass.
+- **Tier 1 follow-ups: COMPLETE / VERIFIED**
+  - `normCode()` strips **I/O** ✅
+  - Seed emoji set is **24** ✅
 
-# plan.md — Heckle & Hint (Tier 1 only)
+- **Tier 2 (NARROW SCOPE OVERRIDE): COMPLETE (backend + frontend) + VERIFIED** ✅
+  Implemented **ONLY**:
+  1) Question Manager (More tab)
+  2) Poll / Write‑In Prompts (unscored; trigger any time from Run)
+  3) Wrong Answer Hall of Fame
+  4) Big‑Screen WebAudio + Host Soundboard
+
+- **You.com (host-only weekly news research + drafts): COMPLETE + VERIFIED (LIVE)** ✅
+  - `YDC_API_KEY` present in secrets store ✅ (test+live slots; value not read)
+  - Live You.com Search API verified end-to-end ✅
+  - Source-linked drafts + explicit host-reviewed publish gate ✅
+
+- **Testing status**
+  - Backend: **GREEN** ✅
+    - Tier 1 + Tier 2 suite previously reported green (40/40) ✅
+    - Additional Tier 2 coverage added for decoy/caption wrong-vote flow ✅ (iteration 9)
+    - Targeted suites executed and passing:
+      - `test_tier1.py` + `test_news_unit.py`: **38 passed** ✅
+      - `test_tier2.py` news subset (non-live): **14 passed** ✅
+      - `test_tier2.py` non-news subset: **25 passed** ✅
+      - New decoy/caption wrong-vote tests: **2 passed** ✅
+    - Full-suite runtime was previously near ~80s after fixture adjustments (avoid DB drops)
+  - Frontend: **Build passes** ✅ (`yarn build`)
+  - Frontend E2E verification (targeted)
+    - Poll → approve → vote → HOF claim → TV reveal ✅ (iteration 5)
+    - TV WebAudio real synthesis + mute/dedupe/unlock + tick-tock + soundboard latency ✅ (iteration 6)
+    - You.com Newsroom: live search → draft → save/reload → publish reviewed question ✅ (iteration 7)
+    - Decoy/caption wrong-vote + HOF + claim-only scoring ✅ (iteration 9)
+
+- **UI direction updates (delivered)**
+  - **Paper.design: APPROVED AS VISUAL REFERENCE ONLY** ✅
+    - No Paper MCP/agent connection in this environment
+    - No imported/downloaded UI packs assumed
+  - **Curated UI sources (user-provided): USED AS DESIGN REFERENCES** ✅
+    - Implemented with a cohesive minimal set: **shadcn/ui + Radix + Sonner + Vaul + NumberFlow**
+    - Additional galleries used as inspiration only; no “kitbash” look
+
+- **Safety / governance checkpoints**
+  - No DB drops from app code; tests avoid destructive DB operations ✅
+  - `.gitignore` updated to exclude `.env` files ✅
+  - No secrets printed/logged or embedded in URLs ✅
+
+
+# plan.md — Heckle & Hint (Tier 1 + Tier 2 + You.com addendum)
 
 ## 1. Objectives
-- Ship Tier 1 MVP of a bilingual (EN default, VI toggle) Kahoot-style pub quiz with **polling (no websockets)**: Host console → Big Screen → Players join/play.
-- Prove the **core workflow** works end-to-end: room lifecycle + phase state machine + role-filtered state + timers + idempotent writes + resilient polling.
-- Deliver distinctive **neo‑brutalist neon dark** UI (Be Vietnam Pro, square corners, 2px borders, 4px offset shadows, Kahoot-like color blocks/shapes) without feeling like a template.
-- Include Tier 1 safety: host-key gate, moderation/flagging, TTL cleanup, demo crowd simulation.
+- Ship a bilingual (EN default, VI toggle), mobile-first live pub quiz using **polling (no websockets)**: Host console → Big Screen → Players.
+- Preserve Tier 1 reliability guarantees:
+  - room lifecycle + phase state machine
+  - **role-filtered state** (no spoilers)
+  - timers (server-time-based) + freeze/add-time
+  - idempotent writes / safe retries
+
+- **Tier 2 goal (exact scope):** ✅ delivered
+  - Host-side **Question Manager** (More tab)
+  - **Poll / Write‑In Prompts**: unscored prompt that can be triggered any time from Run; moderated approvals; live voting; laugh points
+  - **Wrong Answer Hall of Fame**: post-round gold-frame moment + claim
+  - **Big‑Screen sound** (Web Audio API only) + **host soundboard** that plays on the screen within one polling cycle
+
+- Maintain moderation boundaries:
+  - Audience-typed team names/facts remain moderated (existing Tier 1 behavior)
+  - For write-in answers: keep personal-info protections and keep sexual content blocked
+  - **Fix verified:** Vietnamese false positives avoided (e.g., “buổi/các/lớn/cụm” no longer trigger sexual block)
+
+- **UI goal (Paper-inspired + curated UI references; not imported as templates):** ✅ delivered
+  - Keep HH neon brutalism, but add **Paper-like clarity**: strong grids, calm spacing, fewer visual gimmicks, consistent component rhythm.
+  - Integrate the **most relevant** patterns from:
+    - **shadcn/ui + Radix** for accessible primitives and consistency
+    - **Sonner** for toasts
+    - **Vaul** for mobile drawers/sheets (Question Manager editor; TV top5 drawer where needed)
+    - **NumberFlow** for tasteful numeric transitions (vote totals)
+  - “Not AI-generated” bar implemented:
+    - deliberate spacing and typographic hierarchy
+    - cohesive component language
+    - restrained accent budget (neon used intentionally)
+
+- **You.com objective (restored requirement):** ✅ delivered
+  - Host-only **weekly news search** via You.com Search API
+  - Source-linked **drafts** that remain off-stage until host review
+  - Explicit host-reviewed publish into normal Question Manager questions
+  - No automatic publishing; no fact fabrication; no hidden translation generation
+
+**Explicitly OUT OF SCOPE for Tier 2 (confirmed):** custom comedian packs, host Queue/Bits tabs, comedian joke ratings, next-round ballots, and any other Tier 2+ concepts not listed above.
+
 
 ## 2. Implementation Steps
 
-### Phase 1 — Core POC (state machine + polling + tests) ✅ (required)
+### Phase 1 — Core POC (state machine + polling + tests) ✅ (complete)
 User stories:
 1. As a host, I can create a room and control phases with NEXT/LOCK/REVEAL so the show keeps moving.
-2. As a player, I can poll for state changes and never see spoilers (correct answer/punchline/notes) before reveal.
+2. As a player, I can poll for state changes and never see spoilers before reveal.
 3. As the screen, I can render the room state reliably from polling with server time and phase timers.
-4. As a host, I can safely retry actions (network hiccups) without duplicating effects (idempotent writes).
+4. As a host, I can safely retry actions without duplicating effects (idempotent writes).
 5. As the system, I can auto-lock when time ends or all answers are in.
 
-Implementation:
-- **Backend model** (Mongo): `rooms` collection with TTL (48h) via `expires_at` index.
-  - Room fields: `code`, `host_key_hash`, `version`, `phase`, `phase_ends_at`, `server_started_at`, `paused`, `question_index`, `questions[]`, `teams[]`, `answers{team_id:{...}}`, `scoreboard[]`, `decision_log[]`, `demo_mode`.
-- **Role-filtered state**: implement `GET /api/rooms/{code}/state?role=` returning:
-  - Always: `version`, `server_now`, `phase`, `phase_ends_at`, sanitized teams, public scoreboard.
-  - Host only: includes `correct_index`, `punchline`, `notes`, moderation queue, internal counts.
-  - Player/screen: **never** includes spoiler fields until phase is `reveal` or later.
-- **Polling protocol**: `GET state` accepts `since_version`.
-  - If unchanged: return `204 No Content` (or `200 {unchanged:true}`) with `server_now` header.
-  - Client polls every 1500ms; exponential backoff w/ reconnect badge.
-- **Write idempotency**: every mutation endpoint takes `client_request_id`; store processed IDs per room (bounded array) to prevent double-apply.
-- **Room control endpoints** (no external APIs):
-  - `POST /api/rooms` (create; returns code + host key)
-  - `POST /api/rooms/{code}/host/actions` (requires key; actions: next, prev, +10s, freeze, end_round, reset, skip)
-  - `POST /api/rooms/{code}/join` (device_id, name, emoji, roast_level)
-  - `POST /api/rooms/{code}/answer` (team_id, choice_index)
-  - `POST /api/rooms/{code}/moderation/{team_id}` (approve/rename/hide)
-- **Phase machine** (Tier 1 classic only):
-  - `lobby → cold_open → round_intro → question_open → question_locked → reveal → riff → scoreboard → (loop questions) → ended`.
-  - Server timers: store `phase_ends_at`; accept answers until `phase_ends_at + 500ms` grace.
-  - Auto-lock: when timer hits or all non-hidden teams answered.
-- **Scoring**: time-based points + streak bonus (+100/consecutive max 500), track `fast_wrong_count`, tie-break via total answer time.
-- **Moderation**: built-in EN/VI profanity list + regex for phone/email/url.
-  - Flagged names show as `Team N` to screen/players until approved.
-  - Decision log for each moderation/host action.
-- **Demo mode**: seed 8 fake teams; simulate answers 2–6s after open, ~60% correct.
-- **Backend test suite** (pytest):
-  - Role filtering prevents spoilers.
-  - Version polling no-change response.
-  - Idempotent action/answer.
-  - Timer lock + 500ms grace.
-  - Auto-lock on all answered.
-  - Scoring + streak + tie-break.
+Implementation (delivered):
+- Backend model with TTL via `expire_at` index
+- Role-filtered state for player/screen
+- Polling protocol with `since_version`
+- Idempotent writes with `client_request_id`
+- Phase machine and scoring
+- Moderation and demo crowd
+- Backend test suite
 
-Stop gate (must pass before Phase 2): run backend tests green and manual curl-based smoke test for create→join→open→answer→reveal.
+Stop gate: backend tests green + smoke checks ✅
 
-### Phase 2 — V1 App Development (React UI + polling clients)
+
+### Phase 2 — V1 App Development (React UI + polling clients) ✅ (complete)
 User stories:
-1. As a player, I can join via /join/CODE, pick a fun name/emoji, and land in play with minimal friction.
-2. As a host, I have a sticky control bar and a giant NEXT button so I can run the room while performing.
-3. As the screen, I can show lobby QR+code and later animated reveal/scoreboard legibly from across a bar.
-4. As a user, I can switch VI|EN on any screen and see copy update instantly.
-5. As a player, my device remembers me (device_id localStorage) so reconnect is seamless.
+1. Join via /join/CODE with minimal friction.
+2. Host has sticky controls and giant NEXT button.
+3. Big screen is legible across a bar.
+4. VI|EN toggle works everywhere.
+5. Reconnect is seamless via device_id.
 
-Implementation:
-- **Frontend foundation**:
-  - Add `i18n.js` single-file dictionary + `useI18n()` hook; default EN, persistent toggle (localStorage).
-  - Global style: Be Vietnam Pro, neon dark, brutalist components (no rounded corners; 2px borders; 4px offset shadow; bold color blocks; playful shapes).
-- **Polling hooks**:
-  - `useRoomState(code, role)` handles since_version, 1500ms loop, backoff, reconnect badge.
-  - Pause polling when `document.hidden` for host/player; **do not pause** big screen.
-- **Routes** (Tier 1):
-  - `/` landing (host + join entry, language toggle)
-  - `/host` setup (create room, demo toggle)
-  - `/host/:code` console (reads `?key=`; 403 → wrong-key page)
-  - `/screen/:code` big screen
-  - `/join/:code` join form (dice puns, 24 emojis, fun fact, roast level cards, mic-ready check)
-  - `/play/:code` player view (lobby, quadrants, locked in, reveal, scoreboard, vibrate)
-  - Wrong-code / not-found pages
-- **Host console UI**:
-  - Sticky top bar: code, status pill, timers, BLACKOUT toggle.
-  - Giant NEXT button; secondary controls: prev, skip, +10s, freeze, end round, reset.
-  - Tabs: RUN / RIFF RADAR / MORE (QUEUE/BITS placeholders hidden until Tier 2).
-  - House rules panel.
-- **Big screen UI**:
-  - Lobby: QR + 120px code + team tiles + ticker.
-  - Question: prompt + 4 color quadrants.
-  - Locked: count answered / time.
-  - Reveal: correct highlight + bars (distribution) + fastest correct + popular wrong.
-  - Scoreboard: top5 with climber/faller indicators.
-  - Paused overlay.
-  - Fullscreen + wake lock.
-- **Player UI**:
-  - Answer quadrants, locked-in state, reveal (correct/wrong), scoreboard, vibration on lock/reveal.
-  - Device_id in localStorage; rejoin logic.
-- **Seed content**:
-  - Seed 40 bilingual Qs (include provided 8), 30+ puns, microcopy lines.
+Implementation (delivered):
+- i18n, UI kit, polling hooks
+- Routes: landing/host/join/play/screen/wrong-code
+- Big screen and player flows for classic quiz
+- Seed content
 
-Conclude Phase 2: one end-to-end manual pass (host→screen→3 players) + fix critical UX bugs.
 
-### Phase 3 — Comprehensive Testing (Tier 1 acceptance)
-User stories:
-1. As a host, I can run a full mini-game without the UI freezing or leaking spoilers.
-2. As a player, I can drop connection and recover without losing my team identity.
-3. As the screen, I never stop updating even if the tab loses focus.
-4. As a host, moderation prevents bad names from appearing publicly.
-5. As a host, I can end the game and see final scoreboard (ended state).
+### Phase 3 — Comprehensive Testing (Tier 1 acceptance) ✅ (complete)
+Testing (delivered):
+- Backend pytest green
+- Frontend build green
+- Acceptance checklist met (room create/join/play, timers, auto-lock, scoring, moderation, wrong-code, host key 403, demo crowd)
 
-Testing:
-- Backend: run pytest + add regression tests for any found issues.
-- Frontend: validate polling/backoff, hidden-tab pause (non-screen), fullscreen/wake lock, language toggle on every route.
-- Acceptance checklist (from Section 16 Tier 1): room create/join/play, timers, auto-lock, scoring, moderation, wrong-code, host key 403, demo crowd.
+---
 
-**STOP after Tier 1 passes** (do not implement Tier 2+ features).
+### Phase 4 — Tier 2 Features (NARROW OVERRIDE) ✅ (complete + verified)
+
+#### Phase 4.0 — UI polish (Paper public examples + curated libraries) ✅
+**Requirement:** Improve clarity and reduce “generic AI look” using Paper’s public examples + curated UI references.
+
+Delivered:
+- Host Run: two-column workspace on desktop, calmer status strip, sound dock
+- Question Manager: compact rows + inspector on desktop; **Vaul Drawer** editor on mobile
+- Poll lists: clearer steps, calmer answer cards, denser moderation list
+- **NumberFlow** for vote totals (respects reduced motion)
+- Verified worst-case layouts:
+  - 1920×800 and 390×844 screenshots captured
+  - 6 approved TV cards fully visible
+  - 77-char unbroken phone answers fixed (no overflow)
+  - VI phone and HOF screens verified
+  - Overflow checks returned empty
+
+Acceptance tests: met ✅
+
+
+#### Phase 4.1 — Question Manager (Host → More tab) ✅
+**Requirement:** Add/edit/reorder/delete questions (future-only) with fields:
+- Text (EN + optional VI)
+- Options (A/B/C/D) + correct answer
+- Setup line, punchline
+- Notes: opener, follow-up, backup transition
+- Hint joke, fake explanations
+- Emoji scene
+- Time limit
+
+Delivered:
+- Backend endpoints implemented in `/app/backend/tier2.py` ✅
+  - Future-only protections ✅
+  - Soft delete ✅
+  - Read-time validation adjusted to avoid blocking listing ✅
+- Frontend UI implemented (`QuestionManager.jsx`) ✅
+- Scheduling: `round_type=poll` questions trigger scheduled poll interrupt/resume ✅
+
+Acceptance tests: met ✅
+
+
+#### Phase 4.2 — Poll / Write‑In Prompts (unscored; trigger any time from Run) ✅
+Delivered:
+- Host can choose seeded poll question / preset prompts / custom prompt ✅
+- 80-char answers + optional Anonymous ✅
+- Lock → host moderation grouped by normalization (case/trim/accents/whitespace) ✅
+- Approve up to 6; show on TV and phones; live Top 5 ✅
+- Voting rules enforced: one vote per answer per device; no self-vote; multiple answers allowed ✅
+- Laugh points:
+  - +100 per approved co-author team ✅
+  - +300 additional for winning group’s co-author teams ✅
+  - no positive votes → no winner/HOF ✅
+- Interrupt/resume preserves prior phase/time ✅
+
+Acceptance tests: met ✅
+
+
+#### Phase 4.3 — Wrong Answer Hall of Fame (HOF) ✅
+Delivered:
+- After write-in and after decoy/caption wrong-vote: anonymous gold frame on TV ✅
+- Winning team phone can claim “That was us!” ✅
+- Claim reveals team name publicly and awards +200 laugh points once per team ✅
+
+Acceptance tests: met ✅
+
+
+#### Phase 4.3b — Funny-wrong voting for existing decoy/caption MCQs ✅
+Delivered:
+- Post-reveal funny-wrong vote sourced from incorrect selections only ✅
+- Self-vote blocked; voting creates HOF only on positive votes ✅
+- Claim awards only +200 (no extra +100/+300), brain points unchanged ✅
+- Verified by dedicated backend tests (iteration 9) ✅
+
+Acceptance tests: met ✅
+
+
+#### Phase 4.4 — Sound (Big screen only) + Host Soundboard (polling) ✅
+**Requirement:** Web Audio API synthesized sounds (no audio files) on big screen only + 8-button host soundboard.
+
+Delivered + verified:
+- Full-screen “Tap to start the show” overlay unlocks audio ✅
+- TV-only synthesis: rimshot, sad trombone, motorbike horn, air horn, drumroll, tick-tock, siren, ding, buzz, applause, pop, cash register ✅
+- Host soundboard plays within one polling cycle ✅
+- `sound_on` respected ✅
+- Tick-tock for last 5 seconds ✅
+- Dedupe/replay protection on reload/unmute ✅
+- Verified via instrumented WebAudio run (iteration 6) ✅
+
+Acceptance tests: met ✅
+
+---
+
+### Phase 5 — You.com weekly news research + host-reviewed drafts ✅ (complete + verified live)
+**Requirement:** Use You.com in a minimal, safe, high-signal way: host-only weekly news research integrated into Question Manager.
+
+Delivered:
+- Backend-only You.com integration (httpx) ✅
+- Host-only endpoints:
+  - Search last 7 days (cached/throttled)
+  - Create draft from selected source
+  - Save draft edits
+  - Publish reviewed question into tonight’s show
+  - Soft delete drafts
+- Source snapshots persisted with URL/title/description/highlights ✅
+- Explicit publish gate requires host review checkbox + correct answer selection ✅
+- Live You.com verification performed successfully (returned sources) ✅
+
+Acceptance tests: met ✅
+
 
 ## 3. Next Actions (immediate)
-1. Create `rooms` collection schema + TTL index + seed questions/puns.
-2. Implement phase machine + role-filtered `GET state` + version polling.
-3. Add idempotent mutation endpoints + timer/grace handling.
-4. Write pytest suite for core invariants (spoilers, idempotency, timers, scoring).
-5. When tests pass, build React routes + polling hooks + brutalist neon UI.
+All requested delivery phases for Tier 1 + Tier 2 narrow scope + You.com are complete ✅
+
+If you want to proceed beyond this scope, you’ll need to specify the next tier’s feature list and acceptance tests (Tier 3+ is not inferred or implemented).
+
 
 ## 4. Success Criteria
-- Backend tests: all green; spoiler fields never visible to player/screen pre-reveal.
-- Polling stable: `since_version` yields no-change responses; clients recover w/ backoff + reconnect badge.
-- Timers correct: server_now + phase_ends_at works with 500ms grace; auto-lock on timeout/all answered.
-- Host-key enforced: host endpoints return 403 without valid key.
-- UX: EN default, VI toggle everywhere; big screen legible; wake lock/fullscreen works; wrong-code handled.
-- Demo: 8 fake teams simulate answers; full run ends in `ended` with final scoreboard.
+- **Tier 1 remains stable**: classic trivia flow, scoring, timers, demo crowd, blackout, freeze, idempotency, late join behavior unchanged ✅
+- **No spoilers**: player/screen never receive host-only fields before reveal ✅
+
+- **UI quality (non-generic, cohesive)** ✅
+  - Paper-inspired workspace discipline
+  - Cohesive set of primitives (shadcn/Radix/Sonner/Vaul + NumberFlow)
+  - Restrained neon accents
+
+- **Question Manager** ✅
+  - host can add/edit/reorder/delete (soft delete) future questions; fields persist
+  - current/open and already-played questions protected
+  - non-host writes are 403
+
+- **Write‑in prompts** ✅
+  - 80-char limit enforced
+  - anonymous option works (host still sees authors)
+  - duplicates grouped by normalization; host approves max 6
+  - voting rules enforced (no self-vote, 1 vote/answer/device; multiple votes across answers allowed)
+  - laugh points correct (+100 approved; +300 winner; zero votes => none)
+  - big screen top 5 updates live
+  - interrupt/resume restores prior phase and remaining time
+
+- **Wrong Answer Hall of Fame** ✅
+  - shows anonymously on TV after write-in and decoy/caption wrong-vote when positive votes exist
+  - only owning team(s) can claim
+  - claim awards +200 once per team and reveals team name publicly
+
+- **Sound** ✅
+  - big screen uses Web Audio only; overlay unlock required
+  - host soundboard plays within one polling cycle
+  - tick-tock for last 5 seconds
+  - reveal ding/buzz plays appropriately
+  - respects sound_on
+
+- **You.com** ✅
+  - Host-only weekly news research works with `YDC_API_KEY`
+  - Drafts are source-linked, host-reviewed, and explicitly published
+  - No key leakage to frontend/logs/URLs/screenshots
+
+- **Bilingual** ✅
+  - EN default; VI toggle works everywhere
+  - all visible UI strings live in `i18n.js`
+
+- **Build/tests** ✅
+  - backend tests green in targeted suites
+  - frontend build succeeds; no console errors

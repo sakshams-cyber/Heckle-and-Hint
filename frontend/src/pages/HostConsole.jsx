@@ -17,6 +17,8 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import WrongCode from "@/pages/WrongCode";
+import { QuestionManager, t2Error } from "@/components/hh/QuestionManager";
+import { PollHost, Soundboard } from "@/components/hh/Polls";
 
 const ROAST_COLORS = { off: "#6B6B7E", mild: "#FFE14D", spicy: "#F43F5E" };
 const VERDICT_COLORS = { allow: "#A3E635", flag: "#FFE14D", block: "#F43F5E" };
@@ -305,7 +307,7 @@ function TeamSheet({ team, onClose, act, busy }) {
   );
 }
 
-function MoreTab({ s, act, busy, ask, code, hostKey }) {
+function MoreTab({ s, act, busy, ask, code, hostKey, refresh }) {
   const { t, lang } = useLang();
   const h = s.host;
   const copyHost = async () => {
@@ -314,6 +316,7 @@ function MoreTab({ s, act, busy, ask, code, hostKey }) {
   };
   return (
     <div className="grid gap-4">
+      <QuestionManager code={code} hostKey={hostKey} refresh={refresh} version={s.question_total} />
       <Section title={t("copy_host_link")} testid="host-more-link">
         <p className="text-sm text-[var(--hh-yellow)] font-semibold mb-3" data-testid="host-link-warning">⚠ {t("host_link_warning")}</p>
         <div className="grid grid-cols-2 gap-3">
@@ -391,7 +394,7 @@ export default function HostConsole() {
   const phase = s && s.phase;
   useEffect(() => {
     if (phase === "question_locked") setTab("radar");
-    if (phase === "question_open" || phase === "round_intro") setTab("run");
+    if (phase === "question_open" || phase === "round_intro" || phase?.startsWith("poll_")) setTab("run");
   }, [phase]);
 
   if (!hostKey || status === "forbidden") {
@@ -413,7 +416,7 @@ export default function HostConsole() {
       const res = await postRetry(`/rooms/${code}/host/${action}`, body, { params: { key: hostKey } });
       if (res && res.stale) toast(t("stale_action"));
     } catch (e) {
-      toast.error(t("error_generic"));
+      toast.error(t2Error(e, t));
     } finally {
       setBusy(false);
       refresh();
@@ -423,13 +426,13 @@ export default function HostConsole() {
   const ask = (kind) => setConfirm(kind);
   const confirmText = { reset: t("reset_confirm"), end_round: t("end_round_confirm"), skip: t("skip_confirm"), previous: t("previous_confirm") };
   const na = s.host.next_action;
-  const timerActive = cd.active && s.phase === "question_open";
+  const timerActive = cd.active && ["question_open", "poll_open"].includes(s.phase);
 
   return (
-    <div className="hh-bg flex flex-col" style={{ minHeight: "100dvh" }}>
+    <div className="hh-bg hh-workspace flex flex-col" style={{ minHeight: "100dvh" }}>
       <ReconnectBadge show={reconnecting} />
       <header className="sticky top-0 z-40 bg-[var(--hh-surface)] border-b-2 border-black">
-        <div className="max-w-3xl mx-auto px-3 py-2 flex items-center gap-2">
+        <div className="hh-host-width mx-auto px-4 py-3 flex items-center gap-3">
           <div className="flex-1 min-w-0">
             <p className="font-extrabold truncate leading-tight" data-testid="host-phase">{t(`phase_${s.phase}`)}</p>
             <p className="text-xs text-[var(--hh-muted)] truncate">
@@ -443,7 +446,7 @@ export default function HostConsole() {
             </span>
           )}
           <button onClick={() => act("blackout")} disabled={busy} className={`hh-btn hh-black hh-size-sm ${s.blackout ? "on" : ""}`} data-testid="host-blackout-button" aria-pressed={s.blackout}>
-            <EyeOff size={16} /> {s.blackout ? t("blackout_on") : t("blackout")}
+            <EyeOff size={16} /> <span>{s.blackout ? t("blackout_on") : t("blackout")}</span>
           </button>
           <LangToggle />
         </div>
@@ -453,21 +456,22 @@ export default function HostConsole() {
         {s.blackout && <div className="bg-[var(--hh-yellow)] text-black text-sm font-extrabold px-3 py-1.5" data-testid="host-blackout-banner">{t("blackout_banner")}</div>}
       </header>
 
-      <main className="flex-1 w-full max-w-3xl mx-auto px-3 pt-4 pb-[190px] grid grid-cols-1 gap-4 content-start min-w-0">
+      <main className="hh-host-width flex-1 w-full mx-auto px-4 pt-6 pb-[190px] grid grid-cols-1 gap-6 content-start min-w-0">
+        <div className="hh-workspace-title"><div><p className="hh-meta mb-2">{t("t2_backstage")}</p><h1 className="text-3xl sm:text-4xl font-semibold tracking-tight" data-testid="host-workspace-title">{t(tab === "more" ? "t2_show_library" : tab === "radar" ? "tab_radar" : "t2_live_control")}</h1></div><span className="hh-session-code" data-testid="host-session-code">{s.code}</span></div>
         {tab === "run" && (
-          <>
-            {s.phase === "lobby" && <JoinCard s={s} busy={busy} onLoadDemo={() => act("load_demo")} />}
-            {timerActive && (
-              <Section testid="host-timer">
-                <div className="flex items-center gap-3">
-                  <TimerBar fraction={cd.fraction} frozen={cd.frozen} className="flex-1" testid="host-countdown-bar" />
-                  <span className="font-extrabold tabular-nums" data-testid="host-answered-count">{t("answered_of", { a: s.answered_count, b: s.eligible_count })}</span>
-                </div>
-              </Section>
-            )}
-            <Teleprompter s={s} />
-            <PaceControls s={s} act={act} busy={busy} ask={ask} />
-          </>
+          <div className="hh-run-grid" data-testid="run-workspace">
+            <div className="space-y-5 min-w-0">
+              {timerActive && <Section testid="host-timer"><div className="flex items-center gap-3"><TimerBar fraction={cd.fraction} frozen={cd.frozen} className="flex-1" testid="host-countdown-bar" /><span className="font-semibold text-sm tabular-nums" data-testid="host-answered-count">{s.poll ? t("t2_submissions", { n: s.poll.submitted_count }) : t("answered_of", { a: s.answered_count, b: s.eligible_count })}</span></div></Section>}
+              {!s.poll && <Teleprompter s={s} />}
+              <PollHost s={s} act={act} busy={busy} />
+              <PaceControls s={s} act={act} busy={busy} ask={ask} />
+            </div>
+            <aside className="space-y-5 min-w-0" data-testid="run-soundboard-dock">
+              <Soundboard s={s} act={act} busy={busy} />
+              {s.phase === "lobby" && <JoinCard s={s} busy={busy} onLoadDemo={() => act("load_demo")} />}
+              {s.poll && <Teleprompter s={s} />}
+            </aside>
+          </div>
         )}
         {tab === "radar" && (
           <>
@@ -483,11 +487,11 @@ export default function HostConsole() {
             </Section>
           </>
         )}
-        {tab === "more" && <MoreTab s={s} act={act} busy={busy} ask={ask} code={code} hostKey={hostKey} />}
+        {tab === "more" && <MoreTab s={s} act={act} busy={busy} ask={ask} code={code} hostKey={hostKey} refresh={refresh} />}
       </main>
 
       {/* Giant NEXT, bottom-right where the thumb rests */}
-      <div className="fixed z-40 right-3 bottom-[78px] w-[min(300px,62vw)]">
+      <div className={`fixed z-40 right-3 bottom-[78px] w-[min(300px,62vw)] ${tab === "more" ? "hidden" : ""}`}>
         <Btn variant="yellow" size="xl" className="w-full !min-h-[72px] text-xl" disabled={busy || na === "none"} onClick={next} data-testid="host-next-button">
           {t(`next_${na}`)} <ChevronRight size={26} />
         </Btn>

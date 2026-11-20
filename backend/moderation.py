@@ -59,3 +59,16 @@ def check_text(text: str):
         if w:
             return "flag", f"needs a look: {w}"
     return "allow", ""
+
+
+def sexual_content(text: str) -> bool:
+    """Conservative local EN/VI sexual-content gate; host review still required."""
+    import unicodedata
+    raw = unicodedata.normalize("NFC", str(text).casefold()).translate(LEET)
+    plain = "".join(c for c in unicodedata.normalize("NFD", raw.replace("đ", "d")) if not unicodedata.combining(c))
+    # Preserve Vietnamese tones on single words: buổi != buồi, lớn != lồn,
+    # các != cặc, cụm != cum. Accent folding is safe only for multiword phrases.
+    words = ["sex", "sexy", "sexual", "porn", "porno", "pornography", "blowjob", "handjob", "orgasm", "orgy", "penis", "vagina", "boobs", "boob", "cock", "dick", "pussy", "nude", "nudes", "naked", "horny", "erection", "masturbation", "masturbate", "semen", "anal", "cum", "địt", "đụ", "lồn", "cặc", "buồi", "that's what she said", "thats what she said", "netflix and chill", "size matters", "happy ending", "hard and wet"]
+    phrases = ["tinh duc", "khieu dam", "khieu goi", "lam tinh", "duong vat", "am dao", "thu dam", "dit nhau", "dit me", "buoi to"]
+    return bool(_has(raw, words) or _has(plain, phrases))
+

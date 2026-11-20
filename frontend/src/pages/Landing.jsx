@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Mic } from "lucide-react";
 import { useLang } from "@/lib/lang";
 import { useTitle } from "@/hooks/useRoomState";
-import { Btn, LangToggle, Marquee, Wordmark, Shape, ANSWER } from "@/components/hh/kit";
+import { Btn, LangToggle, Marquee, Wordmark } from "@/components/hh/kit";
 import { normCode } from "@/lib/api";
 
 export function CodeBox({ onGo, autoFocus = false, testid = "landing-code" }) {
@@ -69,12 +69,9 @@ export default function Landing() {
             {t("tagline")}
           </h1>
           <p className="mt-4 text-lg sm:text-xl text-[var(--hh-muted)] max-w-xl" data-testid="landing-secondary">{t("secondary")}</p>
-          <div className="mt-8 flex gap-1.5" aria-hidden="true">
-            {ANSWER.map((a) => (
-              <div key={a.key} className="w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center border-2 border-black" style={{ background: a.color, boxShadow: "3px 3px 0 #000" }}>
-                <Shape shape={a.shape} size={22} />
-              </div>
-            ))}
+          <div className="hh-comedian-note mt-8" data-testid="landing-comedian-note">
+            <Mic size={24} aria-hidden="true" />
+            <div><strong>{t("your_material_title")}</strong><p>{t("your_material_body")}</p></div>
           </div>
         </section>
 

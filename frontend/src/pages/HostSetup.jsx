@@ -6,6 +6,8 @@ import { useLang } from "@/lib/lang";
 import { useTitle } from "@/hooks/useRoomState";
 import { Btn, LangToggle, Wordmark } from "@/components/hh/kit";
 import { http, saveHostKey } from "@/lib/api";
+import { DeckPicker } from "@/components/hh/DeckLibrary";
+import { deckOwnerKey } from "@/lib/decks";
 
 function Field({ label, children, hint }) {
   return (
@@ -37,7 +39,7 @@ export default function HostSetup() {
   const { t } = useLang();
   const nav = useNavigate();
   useTitle(t("setup_title"));
-  const [f, setF] = useState({ host_name: "", venue_name: "", default_lang: "en", night_preset: "demo", load_demo: true });
+  const [f, setF] = useState({ host_name: "", venue_name: "", default_lang: "en", night_preset: "demo", load_demo: true, deck_id: "" });
   const [busy, setBusy] = useState(false);
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
 
@@ -45,7 +47,7 @@ export default function HostSetup() {
     e.preventDefault();
     setBusy(true);
     try {
-      const { data } = await http.post("/rooms", f);
+      const { data } = await http.post("/rooms", {...f, owner_key: f.deck_id ? deckOwnerKey() : undefined});
       saveHostKey(data.code, data.host_key);
       nav(`/host/${data.code}?key=${data.host_key}`);
     } catch (err) {
@@ -86,13 +88,15 @@ export default function HostSetup() {
           </div>
         </div>
 
-        <div>
+        <DeckPicker selected={f.deck_id} onChange={id => set("deck_id", id)} />
+
+        {!f.deck_id && <div>
           <span className="hh-meta block mb-2">{t("night_preset")}</span>
           <div className="grid gap-3">
             <ChoiceCard active={f.night_preset === "demo"} onClick={() => set("night_preset", "demo")} title={t("preset_demo")} desc={t("preset_demo_d")} testid="setup-preset-demo" accent="var(--hh-yellow)" />
             <ChoiceCard active={f.night_preset === "full"} onClick={() => set("night_preset", "full")} title={t("preset_full")} desc={t("preset_full_d")} testid="setup-preset-full" accent="var(--hh-yellow)" />
           </div>
-        </div>
+        </div>}
 
         <ChoiceCard active={f.load_demo} onClick={() => set("load_demo", !f.load_demo)} title={<span className="flex items-center gap-2"><Users size={18} /> {t("load_demo")}</span>} desc={t("load_demo_d")} testid="setup-load-demo" accent="var(--hh-lime)" />
 

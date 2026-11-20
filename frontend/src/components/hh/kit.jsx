@@ -3,10 +3,10 @@ import { useLang } from "@/lib/lang";
 import { WifiOff } from "lucide-react";
 
 export const ANSWER = [
-  { color: "#E21B3C", shape: "triangle", key: "a" },
-  { color: "#1368CE", shape: "diamond", key: "b" },
-  { color: "#D89E00", shape: "circle", key: "c" },
-  { color: "#26890C", shape: "square", key: "d" },
+  { color: "#656576", shape: "a", key: "a" },
+  { color: "#656576", shape: "b", key: "b" },
+  { color: "#656576", shape: "c", key: "c" },
+  { color: "#656576", shape: "d", key: "d" },
 ];
 
 export const Btn = React.forwardRef(function Btn({ variant = "pink", size = "md", className = "", children, ...rest }, ref) {
@@ -17,16 +17,10 @@ export const Btn = React.forwardRef(function Btn({ variant = "pink", size = "md"
   );
 });
 
-export function Shape({ shape, size = 28, fill = "#fff", className = "" }) {
-  const s = size;
-  return (
-    <svg width={s} height={s} viewBox="0 0 24 24" className={className} aria-hidden="true">
-      {shape === "triangle" && <polygon points="12,2 23,21 1,21" fill={fill} stroke="#000" strokeWidth="1.6" />}
-      {shape === "diamond" && <polygon points="12,1 23,12 12,23 1,12" fill={fill} stroke="#000" strokeWidth="1.6" />}
-      {shape === "circle" && <circle cx="12" cy="12" r="10.5" fill={fill} stroke="#000" strokeWidth="1.6" />}
-      {shape === "square" && <rect x="2" y="2" width="20" height="20" fill={fill} stroke="#000" strokeWidth="1.6" />}
-    </svg>
-  );
+// Lettered cue cards stay readable without relying on colour or game-show shapes.
+export function Shape({ shape, size = 28, className = "" }) {
+  const letter = ({triangle:'A',diamond:'B',circle:'C',square:'D'})[shape] || String(shape || '').toUpperCase();
+  return <span className={`hh-answer-letter ${className}`} style={{width:size+10,height:size+10,fontSize:Math.max(14,size*.55)}} aria-hidden="true">{letter}</span>;
 }
 
 export function LangToggle({ className = "", onChange }) {

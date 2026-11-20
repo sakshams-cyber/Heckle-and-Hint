@@ -1,0 +1,98 @@
+{
+  "summary": "Completed comprehensive Tier2 backend testing with 11 new extended test cases. All 25 Tier2 tests pass (14 original + 11 new). Verified Vietnamese word moderation, scheduled polls, frozen timers, awards ledger, and concurrent voting scenarios. Basic UI verification completed for host setup flow.",
+  "backend_issues": {
+    "critical_bugs": [],
+    "flaky_endpoints": [],
+    "notes": [
+      "BASE URL in test_tier2.py was hardcoded - FIXED to read from frontend/.env",
+      "All backend functionality working as expected after Iteration2 fixes"
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "notes": [
+      "Host setup flow works correctly",
+      "Homepage loads and navigation functional",
+      "Full multi-context player testing deferred due to complexity"
+    ]
+  },
+  "passed_tests": [
+    "Backend: All 15 Tier1 tests passing",
+    "Backend: All 14 original Tier2 tests passing",
+    "Backend: test_vietnamese_words_not_blocked - Vietnamese words buổi/các/lớn/cụm correctly allowed",
+    "Backend: test_poll_consecutive_scheduled - Consecutive scheduled polls work",
+    "Backend: test_poll_edited_time_override - Edited poll time (60s) correctly overrides original (30s)",
+    "Backend: test_poll_frozen_timer - Freeze preserves remaining time correctly",
+    "Backend: test_poll_awards_hide_reapprove - Awards persist after hide (immutable ledger)",
+    "Backend: test_poll_coauthors_awards - All 3 coauthors receive +100 approval award",
+    "Backend: test_poll_reset_clears_awards - Reset clears all laugh awards",
+    "Backend: test_poll_no_votes_no_winner - Poll with no votes has no winner",
+    "Backend: test_poll_tied_votes - Tied votes resolved by approval order",
+    "Backend: test_poll_claim_awards - HOF claim gives +200 award (total 600: +100 approval + +300 winner + +200 claim)",
+    "Backend: test_poll_exactly_once_ledger - Multiple approvals only award +100 once (exactly-once ledger)",
+    "Frontend: Homepage loads correctly",
+    "Frontend: Host setup navigation works",
+    "Frontend: Host dashboard accessible"
+  ],
+  "test_report_links": [
+    "/app/backend/tests/test_tier1.py",
+    "/app/backend/tests/test_tier2.py"
+  ],
+  "success_percentage": {
+    "backend": "100% (40/40 tests passing)",
+    "frontend": "Basic verification complete (full multi-context testing deferred)"
+  },
+  "updated_files": [
+    "/app/backend/tests/test_tier2.py"
+  ],
+  "action_item_for_main_agent": "",
+  "should_call_test_agent_after_fix": false,
+  "should_main_agent_test_itself": false,
+  "detailed_findings": {
+    "tier2_extended_tests": {
+      "vietnamese_moderation": {
+        "status": "PASS",
+        "details": "Verified buổi/các/lớn/cụm are NOT blocked by sexual_content filter as required"
+      },
+      "scheduled_polls": {
+        "status": "PASS",
+        "details": "Consecutive scheduled polls work correctly, resume after HOF advances to next poll"
+      },
+      "poll_timing": {
+        "status": "PASS",
+        "details": "Edited time_limit_s correctly overrides original, custom_time flag set properly"
+      },
+      "freeze_mechanism": {
+        "status": "PASS",
+        "details": "Freeze preserves frozen_remaining_ms, unfreeze restores timer correctly"
+      },
+      "awards_ledger": {
+        "status": "PASS",
+        "details": "Awards use exactly-once ledger keys (poll_id:group_id:reason:team_id), immutable after grant"
+      },
+      "coauthors": {
+        "status": "PASS",
+        "details": "Normalized duplicates merge into single group, all members receive awards"
+      },
+      "reset": {
+        "status": "PASS",
+        "details": "Reset clears laugh_awards dict and resets all team laugh_points to 0"
+      },
+      "voting_edge_cases": {
+        "status": "PASS",
+        "details": "No votes = no winner (hall_of_fame: null), tied votes resolved by approval order (lower order wins)"
+      },
+      "claim_awards": {
+        "status": "PASS",
+        "details": "Claim adds +200 to existing +100 (approval) + +300 (winner) = 600 total"
+      }
+    },
+    "test_improvements": {
+      "base_url": "Fixed hardcoded BASE URL to read from frontend/.env for public endpoint testing",
+      "test_isolation": "Tests now create rooms without load_demo to avoid demo data interference",
+      "deterministic_tests": "Avoided load_demo simulation mixing for new tests as per agent notes"
+    }
+  }
+}

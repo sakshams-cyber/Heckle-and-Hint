@@ -6,10 +6,12 @@ import confetti from "canvas-confetti";
 import { Lock, Maximize, Pause, TrendingUp, TrendingDown, Zap, Users } from "lucide-react";
 import { useLang } from "@/lib/lang";
 import { useCountdown, useRoomState, useRotating, useTitle, useWakeLock } from "@/hooks/useRoomState";
-import { ANSWER, LangToggle, LoadingStage, Marquee, ReconnectBadge, Shape, TimerBar, Wordmark, fmtSec, reducedMotion, teamLabel } from "@/components/hh/kit";
+import { ANSWER, Btn, LangToggle, LoadingStage, Marquee, ReconnectBadge, Shape, TimerBar, Wordmark, fmtSec, reducedMotion, teamLabel } from "@/components/hh/kit";
 import { normCode } from "@/lib/api";
 import { LINES } from "@/i18n";
 import WrongCode from "@/pages/WrongCode";
+import { PollScreen } from "@/components/hh/Polls";
+import { ScreenAudio } from "@/components/hh/ScreenAudio";
 
 const QSIZE = "clamp(34px, 3.4vw, 80px)";
 const OSIZE = "clamp(24px, 2vw, 46px)";
@@ -95,11 +97,11 @@ function OptionTile({ o, i, dim, glow, compact }) {
   const a = ANSWER[i];
   return (
     <div className={`relative flex items-center gap-5 px-6 border-2 border-black ${glow ? "hh-pulse-lime" : ""}`}
-      style={{ background: a.color, boxShadow: "6px 6px 0 #000", opacity: dim ? 0.3 : 1, minHeight: compact ? 90 : 130, outline: glow ? "6px solid #A3E635" : "none" }}
+      style={{ background: "var(--hh-surface)", borderColor:glow?"var(--hh-lime)":"var(--hh-line)", boxShadow: "6px 6px 0 #000", opacity: dim ? 0.3 : 1, minHeight: compact ? 90 : 130, outline: glow ? "6px solid #A3E635" : "none" }}
       data-testid={`screen-option-${a.key}`}>
       <Shape shape={a.shape} size={compact ? 40 : 56} />
       <div className="min-w-0">
-        <div className="font-extrabold text-white leading-tight" style={{ fontSize: compact ? "clamp(20px,1.6vw,36px)" : OSIZE, textShadow: "3px 3px 0 #000" }}>{o[lang]}</div>
+        <div className="font-extrabold text-white leading-tight" style={{ fontSize: compact ? "clamp(20px,1.6vw,36px)" : OSIZE, textShadow: "none" }}>{o[lang]}</div>
         {o[other] !== o[lang] && <div className="font-semibold text-white/85 leading-tight mt-1" style={{ fontSize: compact ? 18 : 24 }}>{o[other]}</div>}
       </div>
     </div>
@@ -279,6 +281,7 @@ export default function BigScreen() {
 
   const view = useMemo(() => {
     if (!s) return null;
+    if (s.poll && s.phase.startsWith("poll_")) return <PollScreen s={s} cd={cd} />;
     switch (s.phase) {
       case "lobby": return <Lobby s={s} />;
       case "cold_open":
@@ -327,21 +330,13 @@ export default function BigScreen() {
   };
 
   return (
-    <div className="hh-bg flex flex-col overflow-hidden" style={{ height: "100dvh" }} data-testid="big-screen">
+    <div className="hh-bg hh-tv flex flex-col overflow-hidden" style={{ height: "100dvh" }} data-testid="big-screen">
       <ReconnectBadge show={reconnecting} />
-      <header className="flex items-center justify-between px-10 py-4 border-b-2 border-black bg-[var(--hh-surface)] shrink-0">
+      <ScreenAudio s={s} cd={cd} />
+      <header className="hh-tv-header" data-testid="tv-header">
         <Wordmark size="tv" />
-        <div className="flex items-center gap-4">
-          {s.phase !== "lobby" && (
-            <span className="hh-chip py-2 px-4" style={{ background: "var(--hh-yellow)", color: "#000", fontSize: 22 }} data-testid="screen-header-code">
-              {window.location.host}/join/{s.code}
-            </span>
-          )}
-          <LangToggle onChange={() => sessionStorage.setItem(`hh_screen_lang_${code}`, "1")} />
-          <button onClick={fullscreen} className="hh-btn hh-ghost hh-size-sm" data-testid="screen-fullscreen" aria-label={t("fullscreen")}>
-            <Maximize size={18} /> {t("fullscreen")}
-          </button>
-        </div>
+        <div className="hh-tv-join min-w-0" data-testid="screen-header-code"><span className="hidden lg:inline truncate text-sm text-[var(--hh-muted)]">{window.location.host}/join/{s.code}</span><strong className="text-xl tracking-widest text-[var(--hh-cyan)]">{s.code}</strong></div>
+        <div className="flex items-center gap-2 justify-end"><LangToggle onChange={() => sessionStorage.setItem(`hh_screen_lang_${code}`, "1")} /><Btn variant="ghost" size="sm" onClick={fullscreen} data-testid="screen-fullscreen" aria-label={t("fullscreen")}><Maximize size={18} /><span className="hidden xl:inline">{t("fullscreen")}</span></Btn></div>
       </header>
       <AnimatePresence mode="wait">
         <motion.div key={s.phase} className="flex-1 flex flex-col min-h-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>

@@ -1,0 +1,150 @@
+{
+  "summary": "Completed Tier 2 backend and frontend testing. Identified 2 CRITICAL backend bugs blocking Question Manager and Poll functionality. Tier 1 regression tests all pass (15/15). Created comprehensive test suite in test_tier2.py.",
+  "backend_issues": {
+    "critical_bugs": [
+      {
+        "component": "Question Manager API",
+        "endpoint": "/api/rooms/{code}/questions",
+        "issue": "Returns 500 error when listing questions. QuestionOut model runs sexual_content validator on questions being READ from database, causing validation errors on seed questions containing words like 'sexual' in explanations.",
+        "error": "ResponseValidationError: Value error, content_blocked",
+        "impact": "BLOCKS all Question Manager functionality - cannot list, add, edit, or delete questions",
+        "fix_priority": "CRITICAL",
+        "reproduction": "GET /api/rooms/{code}/questions with valid host key returns 500",
+        "root_cause": "QuestionOut Pydantic model inherits from QuestionInput which has @model_validator that calls sexual_content() on ALL questions, including those being read from DB. Validator should only run on CREATE/EDIT, not READ.",
+        "suggested_fix": "Remove validator from QuestionOut or make it conditional on operation type"
+      },
+      {
+        "component": "Poll Start API",
+        "endpoint": "/api/rooms/{code}/host/poll_start",
+        "issue": "Preset 0 (Vietnamese translation) is blocked by sexual_content filter. The word 'buổi' (meaning 'session') in Vietnamese is flagged as inappropriate content.",
+        "error": "400 Bad Request: content_blocked",
+        "impact": "BLOCKS starting polls from preset 0. Users cannot use the first preset option.",
+        "fix_priority": "CRITICAL",
+        "reproduction": "POST /api/rooms/{code}/host/poll_start with {preset: 0, time_limit_s: 30} returns 400",
+        "root_cause": "moderation.py sexual_content() function flags 'buoi' (normalized 'buổi') as inappropriate. This is a false positive - 'buổi' is a common Vietnamese word meaning 'session' or 'time period'.",
+        "suggested_fix": "Refine Vietnamese word list in sexual_content filter to use context-aware detection or whitelist common words like 'buổi'"
+      }
+    ],
+    "test_results": {
+      "tier1_regression": {
+        "status": "PASS",
+        "passed": 15,
+        "failed": 0,
+        "tests": [
+          "test_code_letters",
+          "test_scoring_formula",
+          "test_streak_bonus",
+          "test_recompute_streaks_and_fast_wrong",
+          "test_tiebreak_lower_time_wins",
+          "test_round_plan_skips_unbuilt",
+          "test_sim_choice_rate",
+          "test_moderation",
+          "test_403_without_key",
+          "test_unknown_room_404",
+          "test_full_classic_flow_and_spoilers",
+          "test_timer_lock_and_late_join",
+          "test_flagged_name_placeholder",
+          "test_demo_and_simulate_crowd",
+          "test_blackout_hides_names"
+        ]
+      },
+      "tier2_tests": {
+        "status": "BLOCKED",
+        "passed": 2,
+        "failed": 12,
+        "blocked_by": "Critical bugs in Question Manager and Poll APIs",
+        "tests_blocked": [
+          "test_question_add_edit_delete - 500 error on list",
+          "test_question_reorder - 500 error on list",
+          "test_question_future_only_protection - 500 error on list",
+          "test_poll_start_preset - 400 content_blocked",
+          "test_poll_submit_80_char_limit - poll not starting",
+          "test_poll_anonymous_host_visibility - poll not starting",
+          "test_poll_normalized_duplicates - poll not starting",
+          "test_poll_moderation_max6 - poll not starting",
+          "test_poll_voting_one_per_answer - poll not starting",
+          "test_poll_no_self_vote - poll not starting",
+          "test_poll_hof_claim - poll not starting",
+          "test_poll_laugh_awards - poll not starting"
+        ],
+        "tests_passed": [
+          "test_question_host_key_403 - Correctly requires host key",
+          "test_poll_start_custom - Works with custom text (not preset)"
+        ]
+      }
+    }
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "Question Manager",
+        "location": "Host Console > MORE tab",
+        "issue": "Shows error message 'The Wi-Fi heckled us. Try again.' when trying to load questions",
+        "cause": "Backend API returning 500 error (see backend_issues)",
+        "fix_priority": "CRITICAL",
+        "blocked_by": "Backend Question Manager API bug"
+      }
+    ],
+    "ui_working": [
+      "Homepage loads correctly without console errors",
+      "Host Console loads and displays correctly",
+      "Tab navigation works (RUN, RIFF RADAR, MORE)",
+      "Question Manager UI renders correctly (shows error state properly)",
+      "Poll/Write-in section visible in RUN tab",
+      "Soundboard section visible with 8 sound buttons",
+      "Language toggle works (EN/VI)"
+    ]
+  },
+  "passed_tests": [
+    "Tier 1 regression: All 15 tests pass",
+    "Homepage loads without errors",
+    "Host Console UI renders correctly",
+    "Tab navigation functional",
+    "Host key authentication works (403 without key)",
+    "Poll start with custom text works",
+    "Question Manager UI displays error state correctly"
+  ],
+  "test_report_links": [
+    "/app/backend/tests/test_tier2.py"
+  ],
+  "action_item_for_main_agent": {
+    "priority": "CRITICAL",
+    "items": [
+      {
+        "task": "Fix Question Manager API 500 error",
+        "file": "/app/backend/tier2.py",
+        "issue": "Remove sexual_content validator from QuestionOut model or make it conditional. The validator should only run on CREATE/EDIT operations, not when reading questions from database.",
+        "line": "Line 64: class QuestionOut(QuestionInput) - inherits validator from QuestionInput"
+      },
+      {
+        "task": "Fix Poll preset 0 content_blocked error",
+        "file": "/app/backend/moderation.py",
+        "issue": "Refine sexual_content() function to avoid false positives on common Vietnamese words like 'buổi'. Consider context-aware detection or whitelist.",
+        "line": "Line 64-70: sexual_content() function"
+      },
+      {
+        "task": "Re-run Tier 2 tests after fixes",
+        "details": "After fixing the above bugs, run: cd /app/backend && python -m pytest tests/test_tier2.py -v"
+      }
+    ]
+  },
+  "updated_files": [
+    "/app/backend/tests/test_tier2.py"
+  ],
+  "success_percentage": {
+    "tier1_regression": "100% (15/15)",
+    "tier2_backend": "14% (2/14) - blocked by critical bugs",
+    "tier2_frontend": "0% - blocked by backend bugs",
+    "overall": "Frontend UI loads correctly, but core Tier 2 functionality blocked by 2 critical backend bugs"
+  },
+  "should_call_test_agent_after_fix": "true",
+  "should_main_agent_test_itself": "false",
+  "notes": [
+    "Created comprehensive test suite at /app/backend/tests/test_tier2.py with 14 test cases covering Question Manager CRUD, Poll lifecycle, moderation, voting, HOF, and laugh awards",
+    "All Tier 1 functionality remains working - no regressions introduced",
+    "The bugs are in the backend validation logic, not the UI implementation",
+    "Once backend bugs are fixed, all Tier 2 tests should pass as the logic appears correct",
+    "Frontend UI is well-structured with proper data-testid attributes for testing",
+    "Soundboard and Poll UI components render correctly"
+  ]
+}

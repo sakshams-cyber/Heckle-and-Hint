@@ -1,452 +1,335 @@
 {
-  "brand": {
-    "name": "Heckle & Hint",
-    "personality": [
-      "neo-brutalist neon bar signage",
-      "gig-poster / ticket-stub energy",
-      "scan-first from 10m (TV) + thumb-first (phones)",
-      "comedian-forward: punchy, cheeky, bilingual"
+  "VISUAL_POLISH_ADDENDUM_paper_examples_reference_only": {
+    "intent": "Apply Paper-style workspace discipline (calm grid, dense lists, restrained controls) as VISUAL REFERENCE ONLY while preserving HH dark neon gig-poster identity. No new features; polish HostConsole.jsx, QuestionManager.jsx, Polls.jsx, BigScreen.jsx only.",
+    "do_not": [
+      "Do not change API behavior or nav labels/structure (Run / Radar / More)",
+      "Do not add stock images",
+      "Do not add new strings outside i18n",
+      "Do not add glow everywhere—reserve neon for status + primary actions"
     ],
-    "non_negotiables": [
-      "Use EXACT palette + Be Vietnam Pro only (400/600/800)",
-      "Square corners everywhere (radius 0)",
-      "2px borders + hard 4px black offset shadow on buttons",
-      "Pressed state: shadow disappears + element translates 4px 4px",
-      "Answer colors ALWAYS paired with shapes (triangle/diamond/circle/square)",
-      "No stock photos / no people photos — use emoji scenes + simple vector shapes",
-      "Mobile tap targets >=56px",
-      "Motion 150–250ms; respect prefers-reduced-motion",
-      "All interactive + key info elements MUST have data-testid"
-    ]
-  },
 
-  "design_tokens": {
-    "css_custom_properties": {
-      "note": "Implement in /frontend/src/index.css :root and .dark (or just :root if always-dark). Keep shadcn variables but override to match palette. Radius must be 0.",
-      "colors_hex": {
-        "bg": "#0B0B12",
-        "surface": "#16161F",
-        "raised": "#1F1F2B",
-        "text": "#F5F5F7",
-        "muted": "#A0A0B2",
-        "pink_primary": "#FF2E88",
-        "yellow_laugh": "#FFE14D",
-        "cyan_info": "#22D3EE",
-        "lime_correct": "#A3E635",
-        "red_wrong": "#F43F5E",
-        "answer_red": "#E21B3C",
-        "answer_blue": "#1368CE",
-        "answer_yellow": "#D89E00",
-        "answer_green": "#26890C",
-        "black": "#000000"
-      },
-      "team_colors_hex": {
-        "team_1": "#FF2E88",
-        "team_2": "#22D3EE",
-        "team_3": "#A3E635",
-        "team_4": "#FFE14D",
-        "team_5": "#F97316",
-        "team_6": "#60A5FA",
-        "team_7": "#C084FC",
-        "team_8": "#34D399"
-      },
-      "core_tokens": {
-        "--radius": "0px",
-        "--border_w": "2px",
-        "--shadow_offset": "4px",
-        "--shadow_color": "#000000",
-        "--focus_ring": "0 0 0 2px #0B0B12, 0 0 0 4px #22D3EE",
-        "--tap_min_h": "56px",
-        "--motion_fast": "150ms",
-        "--motion": "200ms",
-        "--motion_slow": "250ms"
-      },
-      "tailwind_recipes": {
-        "app_shell": "min-h-dvh bg-[var(--hh-bg)] text-[var(--hh-text)] font-[\"Be Vietnam Pro\"]",
-        "panel": "bg-[var(--hh-surface)] border-2 border-black",
-        "panel_raised": "bg-[var(--hh-raised)] border-2 border-black",
-        "neon_divider": "h-0.5 bg-black/80",
-        "marquee_label": "uppercase tracking-[0.12em] text-xs text-[var(--hh-muted)]",
-        "hard_shadow": "shadow-[4px_4px_0_#000]",
-        "hard_shadow_press": "active:translate-x-[4px] active:translate-y-[4px] active:shadow-none",
-        "focus": "focus-visible:outline-none focus-visible:ring-[var(--hh-focus)]",
-        "tap": "min-h-[56px]"
-      },
-      "implementation_snippet": "/* Add these near :root in index.css */\n:root{\n  --hh-bg:#0B0B12;--hh-surface:#16161F;--hh-raised:#1F1F2B;\n  --hh-text:#F5F5F7;--hh-muted:#A0A0B2;\n  --hh-pink:#FF2E88;--hh-yellow:#FFE14D;--hh-cyan:#22D3EE;\n  --hh-lime:#A3E635;--hh-red:#F43F5E;\n  --hh-border:2px;--hh-radius:0px;\n  --hh-shadow:4px 4px 0 #000;\n  --hh-focus:0 0 0 2px #0B0B12,0 0 0 4px #22D3EE;\n}\n"
-    }
-  },
+    "paper_inspired_principles_to_apply": {
+      "composition": [
+        "Narrow utility rail + dense content column (lists/tables) + secondary inspector column on desktop",
+        "Controls live in a compact command strip; content gets the space",
+        "Prefer thin separators + alignment over chunky card stacks"
+      ],
+      "density": "Replace repeated tall cards with compact rows (44–56px) and a single details panel (Dialog/Drawer) for editing.",
+      "restraint": "Use hh-pink/hh-cyan/hh-yellow only for: primary CTA, active state, critical status. Everything else stays grayscale tokens (bg/surface/raised/line)."
+    },
 
-  "typography": {
-    "font": {
-      "family": "Be Vietnam Pro",
-      "weights": [400, 600, 800],
-      "usage": {
-        "display": "800",
-        "ui": "600",
-        "body": "400"
+    "layout_changes_by_page": {
+      "More_QuestionManager.jsx": {
+        "goal": "Compact manager list (Paper-like) instead of chunky repeated cards.",
+        "desktop_layout": {
+          "grid": "lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-4",
+          "left": "Dense list/table of questions (ScrollArea).",
+          "right": "Inspector panel (selected question preview + quick actions). If no selection, show empty state with muted copy."
+        },
+        "mobile_layout": {
+          "pattern": "Single column list; edit opens Drawer; add button sticky bottom.",
+          "sticky": "sticky bottom-0 pb-[env(safe-area-inset-bottom)]"
+        },
+        "row_spec": {
+          "height": "min-h-[52px]",
+          "structure": "[drag] [question text (2 lines clamp)] [type badge] [meta: time limit] [actions]",
+          "classes": "flex items-center gap-3 px-3 py-2 border-b border-[color:var(--hh-line)] hover:bg-[color:var(--hh-raised)]",
+          "micro": "On hover: reveal action buttons (opacity transition). On active/selected: left 3px cyan spine (.hh-spine) + slightly raised background.",
+          "testids": [
+            "question-manager-list",
+            "question-manager-row",
+            "question-manager-row-select",
+            "question-manager-row-actions"
+          ]
+        },
+        "components": {
+          "use": [
+            "/app/frontend/src/components/ui/scroll-area.jsx",
+            "/app/frontend/src/components/ui/table.jsx (desktop optional)",
+            "/app/frontend/src/components/ui/dialog.jsx",
+            "/app/frontend/src/components/ui/drawer.jsx",
+            "/app/frontend/src/components/ui/badge.jsx",
+            "/app/frontend/src/components/ui/separator.jsx"
+          ]
+        },
+        "dialog_drawer_widths": {
+          "dialog": "max-w-[720px] w-[92vw]",
+          "drawer": "h-[92dvh]"
+        }
+      },
+
+      "Run_Polls.jsx": {
+        "goal": "Wider, calmer two-column host workspace: composer/moderation primary; sound dock + room/status secondary.",
+        "desktop_layout": {
+          "grid": "lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-6",
+          "left_stack": [
+            "Command strip (mode tabs + lock + send) compact",
+            "Moderation queue (ScrollArea) dense rows",
+            "Approved counter + limit messaging as small chips"
+          ],
+          "right_stack": [
+            "Room card (session code, connected count) secondary",
+            "Soundboard as a dock: sticky top-4, 4x2 grid, tighter gaps",
+            "Top 5 preview panel (if present)"
+          ]
+        },
+        "mobile_layout": {
+          "pattern": "Single column; composer at top; moderation list; soundboard collapsible dock at bottom (Collapsible).",
+          "sticky": "Primary action bar sticky bottom; soundboard opens as Drawer if needed."
+        },
+        "moderation_density": {
+          "replace": "Ticket-stub cards remain allowed, but default view should be compact rows; expand row to show full ticket details.",
+          "row": "min-h-[56px] px-3 py-2 border-b border-[color:var(--hh-line)]",
+          "expand": "Use Collapsible: collapsed shows answer + dup count + 2 actions; expanded shows metadata + notes."
+        },
+        "soundboard_dock": {
+          "grid": "grid grid-cols-4 gap-2",
+          "button": "Use existing .hh-btn but apply hh-size-sm; keep labels 1 line, truncate.",
+          "click_micro": "Add .hh-pop on click; do NOT add glow."
+        },
+        "testids": [
+          "run-workspace",
+          "run-command-strip",
+          "run-moderation-list",
+          "run-soundboard-dock"
+        ]
+      },
+
+      "HostConsole.jsx": {
+        "goal": "Make host controls feel like a deliberate workspace: clear stage labels, restrained accent, fewer giant blocks.",
+        "structure": {
+          "top": "Compact header row: wordmark left, language toggle + connection chip right.",
+          "main": "Use a consistent section header pattern: .hh-meta label + thin Separator + content.",
+          "spacing": "Prefer space-y-4 (mobile) / space-y-6 (desktop); avoid stacking multiple .hh-panel-raised back-to-back without breathing room."
+        },
+        "stage_labels": {
+          "pattern": "Small uppercase labels (hh-meta) above each functional block: COMPOSE, MODERATE, SOUND, RESULTS.",
+          "accent": "Only one accent spine per major block (cyan for active stage)."
+        },
+        "testids": [
+          "host-console-header",
+          "host-console-stage-compose",
+          "host-console-stage-moderate",
+          "host-console-stage-sound"
+        ]
+      },
+
+      "BigScreen.jsx": {
+        "goal": "Fix header overflow + improve TV safe-area composition; best possible mobile fallback for TV view.",
+        "tv_safe_margins": {
+          "outer": "px-[max(24px,3vw)] py-[max(18px,2.2vw)]",
+          "rule": "Never pin text to edges; assume overscan."
+        },
+        "header": {
+          "fix": "Use a 3-zone grid: left session/round, center timer, right status; allow wrapping with min-w-0 and truncate.",
+          "classes": "grid grid-cols-[1fr_auto_1fr] items-center gap-4 min-w-0",
+          "title": "Clamp wordmark size on narrow: text-[clamp(18px,3vw,34px)]"
+        },
+        "cards": {
+          "layout": "2 columns only when >=1024px; otherwise 1 column; keep consistent gaps (gap-4).",
+          "typography": "Answer text: text-[clamp(28px,4.2vw,56px)] leading-[1.05] font-extrabold"
+        },
+        "mobile_fallback": {
+          "when": "If BigScreen is opened on a phone, switch to single-column with smaller header and hide non-essential chrome.",
+          "rule": "Keep only: current prompt + approved cards; move Top5 to bottom sheet (Drawer) triggered by a small button."
+        },
+        "dialog_widths": {
+          "any_overlay": "w-[92vw] max-w-[860px]"
+        },
+        "testids": [
+          "tv-header",
+          "tv-timer",
+          "tv-approved-cards",
+          "tv-top5-trigger"
+        ]
       }
     },
-    "scale": {
-      "tv_question": "text-[56px] leading-[1.05] font-extrabold",
-      "tv_option": "text-[36px] leading-[1.1] font-bold",
-      "tv_room_code": "text-[120px] leading-none font-extrabold tracking-[0.06em]",
-      "mobile_h1": "text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.05]",
-      "mobile_h2": "text-base md:text-lg font-semibold",
-      "body": "text-sm sm:text-base text-[var(--hh-text)]",
-      "meta": "text-xs uppercase tracking-[0.14em] text-[var(--hh-muted)]"
-    },
-    "bilingual_rules": [
-      "English default; show VI|EN toggle on every screen in the top bar.",
-      "Keep strings short; prefer punchy clauses. Avoid long paragraphs.",
-      "When showing both languages together: EN first, VI second in smaller muted line (or vice versa per product decision) — but never reduce contrast below AA.",
-      "Vietnamese diacritics must remain crisp: avoid ultra-tight letter spacing on VI lines (tracking-normal)."
-    ]
-  },
 
-  "signature_visual_motifs": {
-    "motifs": [
-      "Neon tube strokes: 2px borders + 1px inner highlight (use pseudo-element) on key panels",
-      "Ticket-stub chips: perforation dots on the left edge for meta badges (round dots but container still square)",
-      "Saigon sign stack: vertical left spine (cyan) + module blocks aligned to it",
-      "Gig-poster type blocks: big uppercase labels with hard black shadow"
-    ],
-    "texture": {
-      "rule": "No gradients. Use subtle noise overlay only (<=10% opacity) on backgrounds; never on text-heavy cards.",
-      "css": "/* optional noise */\n.hh-noise{position:relative;}\n.hh-noise:before{content:\"\";position:absolute;inset:0;pointer-events:none;opacity:.06;mix-blend-mode:overlay;background-image:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22120%22 height=%22120%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.9%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22120%22 height=%22120%22 filter=%22url(%23n)%22 opacity=%220.35%22/%3E%3C/svg%3E');}"
-    }
-  },
+    "shared_ui_recipes_to_add_(no_new_palette)": {
+      "command_strip": {
+        "purpose": "Paper-like compact control row used in Run + Manager.",
+        "classes": "hh-panel flex flex-wrap items-center gap-2 px-3 py-2 border-2 border-[color:var(--hh-line)]",
+        "controls": "Prefer small buttons (hh-size-sm) + Badge chips; keep primary CTA at far right on desktop.",
+        "testid": "command-strip"
+      },
+      "dense_list": {
+        "classes": "hh-panel overflow-hidden",
+        "row_hover": "hover:bg-[color:var(--hh-raised)] transition-colors duration-150",
+        "row_active": "bg-[color:var(--hh-raised)] relative before:content-[''] before:absolute before:left-0 before:top-0 before:bottom-0 before:w-[3px] before:bg-[color:var(--hh-cyan)]",
+        "empty_state": "Use muted copy + a single hh-btn ghost; no illustrations."
+      },
+      "accent_budget": {
+        "rule": "Per viewport: max 1 primary neon (pink OR cyan OR yellow) + 1 secondary chip. Everything else grayscale.",
+        "why": "Prevents AI-looking glow overload; keeps workspace calm like Paper while retaining HH punch."
+      }
+    },
 
-  "components": {
-    "component_path": {
-      "button": "/app/frontend/src/components/ui/button.jsx",
-      "tabs": "/app/frontend/src/components/ui/tabs.jsx",
-      "card": "/app/frontend/src/components/ui/card.jsx",
-      "badge": "/app/frontend/src/components/ui/badge.jsx",
-      "progress": "/app/frontend/src/components/ui/progress.jsx",
-      "dialog": "/app/frontend/src/components/ui/dialog.jsx",
-      "sheet": "/app/frontend/src/components/ui/sheet.jsx",
-      "switch": "/app/frontend/src/components/ui/switch.jsx",
-      "sonner_toast": "/app/frontend/src/components/ui/sonner.jsx",
-      "scroll_area": "/app/frontend/src/components/ui/scroll-area.jsx",
-      "separator": "/app/frontend/src/components/ui/separator.jsx",
-      "table": "/app/frontend/src/components/ui/table.jsx",
-      "tooltip": "/app/frontend/src/components/ui/tooltip.jsx"
-    },
-    "class_recipes": {
-      "primary_button": "min-h-[56px] px-4 py-3 bg-[var(--hh-pink)] text-black font-extrabold border-2 border-black shadow-[4px_4px_0_#000] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none focus-visible:outline-none focus-visible:ring-[var(--hh-focus)]",
-      "secondary_button": "min-h-[56px] px-4 py-3 bg-[var(--hh-raised)] text-[var(--hh-text)] font-bold border-2 border-black shadow-[4px_4px_0_#000] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none",
-      "ghost_button": "min-h-[56px] px-3 py-3 bg-transparent text-[var(--hh-text)] border-2 border-black/70 hover:border-black shadow-[4px_4px_0_#000] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none",
-      "top_bar": "sticky top-0 z-50 bg-[var(--hh-surface)] border-b-2 border-black",
-      "top_bar_row": "h-14 flex items-center justify-between px-3 gap-2",
-      "pill_counter": "px-2 py-1 bg-[var(--hh-raised)] border-2 border-black text-xs font-extrabold tracking-[0.12em]",
-      "danger_blackout": "bg-black text-[var(--hh-yellow)] border-2 border-[var(--hh-yellow)] shadow-[4px_4px_0_#000]",
-      "answer_quad_base": "relative min-h-[calc((100dvh-56px-72px)/2)] w-full border-2 border-black shadow-[4px_4px_0_#000] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none flex items-end p-4",
-      "answer_label": "text-2xl font-extrabold leading-tight text-black drop-shadow-none",
-      "shape_badge": "absolute top-3 left-3 w-10 h-10 border-2 border-black bg-black/10 flex items-center justify-center"
-    },
-    "answer_shape_mapping": [
-      {"key":"A","shape":"triangle","color":"#E21B3C","icon":"Triangle"},
-      {"key":"B","shape":"diamond","color":"#1368CE","icon":"Diamond"},
-      {"key":"C","shape":"circle","color":"#D89E00","icon":"Circle"},
-      {"key":"D","shape":"square","color":"#26890C","icon":"Square"}
-    ],
-    "icons": {
-      "library": "lucide-react",
-      "notes": [
-        "Use lucide icons only (no emoji icons). Emoji allowed only as content (team emoji picker / scenes).",
-        "Suggested: QrCode, Lock, Mic, Flame, Zap, EyeOff (blackout), Timer, Users, Trophy, ArrowRight, Dice5"
+    "data_testid_reminder": {
+      "rule": "All interactive + key informational elements must include data-testid (kebab-case).",
+      "add_to_new_controls": [
+        "command strip buttons",
+        "row expand/collapse toggles",
+        "TV top5 drawer trigger",
+        "dialog close/save buttons"
       ]
-    }
-  },
-
-  "layouts": {
-    "global": {
-      "mobile_first": true,
-      "grid": {
-        "mobile": "single column; 12px outer padding; 12–16px gaps",
-        "tv": "16:9 safe area; 64px outer padding; max width 1600px; keep key text centered vertically"
-      },
-      "language_toggle": {
-        "placement": "top bar right",
-        "ui": "two square buttons 'EN' 'VI' with 2px border; active filled cyan with black text",
-        "data_testid": "language-toggle"
-      }
     },
 
-    "routes": {
-      "/": {
-        "purpose": "Landing: explain vibe + how to play + CTA to Host / Join",
-        "structure": [
-          "Hero: left-aligned marquee block; tagline + secondary; 2 CTAs",
-          "How it works: 3 steps as ticket-stub cards",
-          "House rules strip: sticky-ish banner",
-          "Footer: minimal, no gradients"
-        ],
-        "hero_recipe": "min-h-dvh px-4 pt-10 pb-8 hh-noise bg-[var(--hh-bg)]",
-        "cta": [
-          {"label":"Host a night","testid":"landing-host-cta"},
-          {"label":"Join a game","testid":"landing-join-cta"}
-        ]
-      },
-
-      "/host": {
-        "purpose": "Host setup: create room, set rounds, language default, house rules",
-        "key_controls": [
-          "Create room button (primary)",
-          "Rounds/Timer sliders (shadcn slider)",
-          "House rules textarea",
-          "Sound/Blackout defaults"
-        ],
-        "layout": "Stacked panels with left cyan spine (2px) as visual anchor.",
-        "testids": ["host-create-room-button","host-rounds-slider","host-timer-slider","host-house-rules-textarea"]
-      },
-
-      "/host/CODE?key=": {
-        "purpose": "Comedian one-handed console",
-        "must_have": [
-          "Sticky top bar: phase, countdown, team count, BLACKOUT, house-rules line",
-          "Bottom tab bar: RUN / RIFF RADAR / MORE",
-          "Giant NEXT button bottom-right (thumb reach)",
-          "Riff Radar private results before reveal"
-        ],
-        "top_bar": {
-          "left": "Phase + Q# chip",
-          "center": "Countdown big numerals",
-          "right": "Teams chip + BLACKOUT button + EN/VI toggle",
-          "house_rules_line": "single-line ticker under bar (truncate)"
-        },
-        "next_button_recipe": "fixed bottom-20 right-4 w-[min(220px,45vw)] min-h-[72px] bg-[var(--hh-yellow)] text-black font-extrabold border-2 border-black shadow-[4px_4px_0_#000] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none",
-        "tabs": {
-          "run": "Current question + controls",
-          "riff_radar": "Bars per option + team names (private)",
-          "more": "Pause, End game, Export, Settings"
-        },
-        "testids": [
-          "host-next-button",
-          "host-blackout-button",
-          "host-tabs",
-          "host-riff-radar-bars",
-          "host-reveal-button"
-        ]
-      },
-
-      "/screen/CODE": {
-        "purpose": "Big screen 16:9 display readable from 10m",
-        "states": {
-          "lobby": [
-            "Giant QR + 120px room code",
-            "Team tile grid (8 columns max on large screens)",
-            "Bottom ticker: bilingual jokes / house rules"
-          ],
-          "question": [
-            "Question text >=56px",
-            "Options >=36px with shape+color blocks",
-            "Countdown bar top or ring right"
-          ],
-          "locked": ["Full-screen lock overlay + 'Answers locked'"],
-          "reveal": [
-            "Bars grow up from baseline (per option)",
-            "Correct option pulses lime outline",
-            "Then scoreboard top 5 with animated reorder"
-          ],
-          "paused": ["Blackout overlay with subtle neon outline + 'PAUSED'"],
-          "fullscreen": ["Tap-to-fullscreen hint bottom-right"]
-        },
-        "tv_layout_recipe": "w-screen h-screen bg-[var(--hh-bg)] text-[var(--hh-text)] px-16 py-12",
-        "testids": ["screen-room-code","screen-qr","screen-question","screen-options","screen-scoreboard"]
-      },
-
-      "/join/CODE": {
-        "purpose": "Team join flow",
-        "fields": [
-          "Team name input + dice button",
-          "24 emoji picker (grid)",
-          "Fun fact (optional)",
-          "Roast level: OFF / MILD / SPICY as 3 big square cards",
-          "Mic-ready toggle",
-          "Big JOIN button"
-        ],
-        "emoji_rule": "Emoji are content; keep UI chrome brutalist.",
-        "testids": [
-          "join-team-name-input",
-          "join-random-name-button",
-          "join-emoji-picker",
-          "join-roast-level-off",
-          "join-roast-level-mild",
-          "join-roast-level-spicy",
-          "join-mic-ready-toggle",
-          "join-submit-button"
-        ]
-      },
-
-      "/play/CODE": {
-        "purpose": "Player answering + feedback",
-        "states": {
-          "lobby_wait": ["Team tile + emoji + waiting copy"],
-          "answering": [
-            "4 quadrant answer buttons fill screen",
-            "Shrinking countdown bar (progress component)"
-          ],
-          "locked_in": ["Full-screen 'LOCKED IN' with team emoji stamp"],
-          "reveal_correct": ["Full-screen lime panel + points/streak/rank"],
-          "reveal_wrong": ["Full-screen red panel + correct answer shown"],
-          "scoreboard": ["Rank list with reorder animation"]
-        },
-        "quadrants": {
-          "layout": "2x2 grid; each quadrant uses its answer color + shape badge; text bottom-left",
-          "min_height": "each >= 56px tap target; realistically half-screen"
-        },
-        "testids": [
-          "play-answer-a",
-          "play-answer-b",
-          "play-answer-c",
-          "play-answer-d",
-          "play-countdown",
-          "play-locked-in",
-          "play-result-points",
-          "play-rank"
-        ]
-      },
-
-      "wrong_code": {
-        "purpose": "Error state",
-        "ui": "Big blunt message + retry input + scan QR again",
-        "copy": {
-          "en": "That code’s deader than my last callback.",
-          "vi": "Mã này ‘tạch’ rồi — như cú joke vừa nãy."
-        },
-        "testids": ["wrong-code-message","wrong-code-retry-input","wrong-code-retry-button"]
-      }
-    }
-  },
-
-  "motion": {
-    "principles": [
-      "Everything feels like physical cards being slapped onto a table.",
-      "150–250ms only; use ease-out; no floaty easing.",
-      "Prefer translate/scale + opacity; avoid blur-heavy effects.",
-      "Respect prefers-reduced-motion: disable bounce/confetti/reorder animations."
-    ],
-    "framer_motion_recipes": {
-      "slide_in": "initial={{y:12, opacity:0}} animate={{y:0, opacity:1}} transition={{duration:0.2, ease:[0.2,0.8,0.2,1]}}",
-      "tap_bounce": "whileTap={{scale:0.98}}",
-      "bar_grow": "initial={{scaleY:0}} animate={{scaleY:1}} style={{originY:1}} transition={{duration:0.25}}",
-      "correct_pulse": "animate={{boxShadow:[\"0 0 0 0 rgba(163,230,53,0)\",\"0 0 0 6px rgba(163,230,53,0.35)\",\"0 0 0 0 rgba(163,230,53,0)\"]}} transition={{duration:0.8, repeat:2}}"
-    },
-    "confetti": {
-      "library": "canvas-confetti",
-      "install": "npm i canvas-confetti",
-      "usage": "Trigger only on big-screen reveal + player correct; keep burst short (<=900ms). Gate behind reduced motion."
-    }
-  },
-
-  "data_testid_conventions": {
-    "rules": [
-      "kebab-case",
-      "describe role not appearance",
-      "apply to: buttons, links, inputs, toggles, tabs, key numbers (room code, countdown, score, rank), error messages"
-    ],
-    "examples": [
-      "data-testid=\"host-next-button\"",
-      "data-testid=\"screen-room-code\"",
-      "data-testid=\"play-answer-a\"",
-      "data-testid=\"language-toggle\""
+    "instructions_to_main_agent": [
+      "This is an addendum: keep existing tokens and hh-* recipes; only adjust composition/density/restraint.",
+      "Implement compact rows + inspector patterns using shadcn ScrollArea/Collapsible/Dialog/Drawer; no new libraries.",
+      "Ensure BigScreen header uses 3-zone grid + truncation to prevent overflow; add TV safe margins.",
+      "Keep everything in .js/.jsx; no .tsx guidance."
     ]
   },
 
-  "image_urls": {
-    "rule": "No stock photos. Use emoji scenes + simple SVG patterns.",
-    "assets": [
-      {
-        "category": "background-pattern",
-        "description": "Inline SVG pattern: neon dots + ticket perforation (generate locally; no external URL).",
-        "url": "data:svg (generate)"
-      },
-      {
-        "category": "emoji-scenes",
-        "description": "Use Unicode emoji as content: 🍻🎤😂🛵🌃🍜🎟️ (sparingly, as scene stamps).",
-        "url": "n/a"
-      }
-    ]
-  },
-
-  "accessibility": {
-    "wcag": [
-      "AA contrast: text #F5F5F7 on #0B0B12/#16161F is OK; ensure muted text not used for critical info.",
-      "Focus visible: use cyan ring token; never remove outlines without replacement.",
-      "Touch: >=56px targets; avoid tiny icon-only buttons (add label or tooltip).",
-      "Reduced motion: wrap framer-motion + confetti behind prefers-reduced-motion check."
-    ]
-  },
-
-  "instructions_to_main_agent": [
-    "Replace default shadcn light tokens in index.css with the provided --hh-* tokens; set --radius to 0.",
-    "Update shadcn Button variants to enforce 2px border + hard offset shadow + pressed translation (no rounded corners).",
-    "Build three shells: Player (mobile), Host console (mobile), Screen (16:9). Do NOT reuse the same layout across all.",
-    "Implement answer quadrants as 2x2 grid with fixed shape badge + color mapping; never swap shapes/colors.",
-    "Add EN/VI toggle component in top bar for every route; persist choice (localStorage).",
-    "Ensure every interactive/key info element includes data-testid per conventions.",
-    "Avoid gradients/glassmorphism/rounded SaaS cards. Use borders, hard shadows, neon outlines sparingly."
-  ]
+  "General UI UX Design Guidelines": "    - You must **not** apply universal transition. Eg: `transition: all`. This results in breaking transforms. Always add transitions for specific interactive elements like button, input excluding transforms\n    - You must **not** center align the app container, ie do not add `.App { text-align: center; }` in the css file. This disrupts the human natural reading flow of text\n   - NEVER: use AI assistant Emoji characters like`🤖🧠💭💡🔮🎯📚🎭🎬🎪🎉🎊🎁🎀🎂🍰🎈🎨🎰💰💵💳🏦💎🪙💸🤑📊📈📉💹🔢🏆🥇 etc for icons. Always use **FontAwesome cdn** or **lucid-react** library already installed in the package.json\n\n **GRADIENT RESTRICTION RULE**\nNEVER use dark/saturated gradient combos (e.g., purple/pink) on any UI element.  Prohibited gradients: blue-500 to purple 600, purple 500 to pink-500, green-500 to blue-500, red to pink etc\nNEVER use dark gradients for logo, testimonial, footer etc\nNEVER let gradients cover more than 20% of the viewport.\nNEVER apply gradients to text-heavy content or reading areas.\nNEVER use gradients on small UI elements (<100px width).\nNEVER stack multiple gradient layers in the same viewport.\n\n**ENFORCEMENT RULE:**\n    • Id gradient area exceeds 20% of viewport OR affects readability, **THEN** use solid colors\n\n**How and where to use:**\n   • Section backgrounds (not content backgrounds)\n   • Hero section header content. Eg: dark to light to dark color\n   • Decorative overlays and accent elements only\n   • Hero section with 2-3 mild color\n   • Gradients creation can be done for any angle say horizontal, vertical or diagonal\n\n- For AI chat, voice application, **do not use purple color. Use color like light green, ocean blue, peach orange etc**\n\n</Font Guidelines>\n\n- Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations. Static = dead. \n   \n- Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.\n\n- Subtle grain textures, noise overlays, custom cursors, selection states, and loading animations: separates good from extraordinary.\n   \n- Before generating UI, infer the visual style from the problem statement (palette, contrast, mood, motion) and immediately instantiate it by setting global design tokens (primary, secondary/accent, background, foreground, ring, state colors), rather than relying on any library defaults. Don't make the background dark as a default step, always understand problem first and define colors accordingly\n    Eg: - if it implies playful/energetic, choose a colorful scheme\n           - if it implies monochrome/minimal, choose a black–white/neutral scheme\n\n**Component Reuse:**\n\t- Prioritize using pre-existing components from src/components/ui when applicable\n\t- Create new components that match the style and conventions of existing components when needed\n\t- Examine existing components to understand the project's component patterns before creating new ones\n\n**IMPORTANT**: Do not use HTML based component like dropdown, calendar, toast etc. You **MUST** always use `/app/frontend/src/components/ui/ ` only as a primary components as these are modern and stylish component\n\n**Best Practices:**\n\t- Use Shadcn/UI as the primary component library for consistency and accessibility\n\t- Import path: ./components/[component-name]\n\n**Export Conventions:**\n\t- Components MUST use named exports (export const ComponentName = ...)\n\t- Pages MUST use default exports (export default function PageName() {...})\n\n**Toasts:**\n  - Use `sonner` for toasts\"\n  - Sonner component are located in `/app/src/components/ui/sonner.tsx`\n\nUse 2–4 color gradients, subtle textures/noise overlays, or CSS-based noise to avoid flat visuals."
 }
 
----
 
-<General UI UX Design Guidelines>  
-    - You must **not** apply universal transition. Eg: `transition: all`. This results in breaking transforms. Always add transitions for specific interactive elements like button, input excluding transforms
-    - You must **not** center align the app container, ie do not add `.App { text-align: center; }` in the css file. This disrupts the human natural reading flow of text
-   - NEVER: use AI assistant Emoji characters like`🤖🧠💭💡🔮🎯📚🎭🎬🎪🎉🎊🎁🎀🎂🍰🎈🎨🎰💰💵💳🏦💎🪙💸🤑📊📈📉💹🔢🏆🥇 etc for icons. Always use **FontAwesome cdn** or **lucid-react** library already installed in the package.json
-
- **GRADIENT RESTRICTION RULE**
-NEVER use dark/saturated gradient combos (e.g., purple/pink) on any UI element.  Prohibited gradients: blue-500 to purple 600, purple 500 to pink-500, green-500 to blue-500, red to pink etc
-NEVER use dark gradients for logo, testimonial, footer etc
-NEVER let gradients cover more than 20% of the viewport.
-NEVER apply gradients to text-heavy content or reading areas.
-NEVER use gradients on small UI elements (<100px width).
-NEVER stack multiple gradient layers in the same viewport.
-
-**ENFORCEMENT RULE:**
-    • Id gradient area exceeds 20% of viewport OR affects readability, **THEN** use solid colors
-
-**How and where to use:**
-   • Section backgrounds (not content backgrounds)
-   • Hero section header content. Eg: dark to light to dark color
-   • Decorative overlays and accent elements only
-   • Hero section with 2-3 mild color
-   • Gradients creation can be done for any angle say horizontal, vertical or diagonal
-
-- For AI chat, voice application, **do not use purple color. Use color like light green, ocean blue, peach orange etc**
-
-</Font Guidelines>
-
-- Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations. Static = dead. 
-   
-- Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.
-
-- Subtle grain textures, noise overlays, custom cursors, selection states, and loading animations: separates good from extraordinary.
-   
-- Before generating UI, infer the visual style from the problem statement (palette, contrast, mood, motion) and immediately instantiate it by setting global design tokens (primary, secondary/accent, background, foreground, ring, state colors), rather than relying on any library defaults. Don't make the background dark as a default step, always understand problem first and define colors accordingly
-    Eg: - if it implies playful/energetic, choose a colorful scheme
-           - if it implies monochrome/minimal, choose a black–white/neutral scheme
-
-**Component Reuse:**
-	- Prioritize using pre-existing components from src/components/ui when applicable
-	- Create new components that match the style and conventions of existing components when needed
-	- Examine existing components to understand the project's component patterns before creating new ones
-
-**IMPORTANT**: Do not use HTML based component like dropdown, calendar, toast etc. You **MUST** always use `/app/frontend/src/components/ui/ ` only as a primary components as these are modern and stylish component
-
-**Best Practices:**
-	- Use Shadcn/UI as the primary component library for consistency and accessibility
-	- Import path: ./components/[component-name]
-
-**Export Conventions:**
-	- Components MUST use named exports (export const ComponentName = ...)
-	- Pages MUST use default exports (export default function PageName() {...})
-
-**Toasts:**
-  - Use `sonner` for toasts"
-  - Sonner component are located in `/app/src/components/ui/sonner.tsx`
-
-Use 2–4 color gradients, subtle textures/noise overlays, or CSS-based noise to avoid flat visuals.
-</General UI UX Design Guidelines>
+,
+  "NEWS_RESEARCH_PANEL_ADDENDUM_(You.com)_append_only": {
+    "scope": "Add Newsroom tab under More > QuestionManager. This is a UI/UX + spacing addendum only; keep existing HH workspace palette/tokens/density. No new aesthetic system, no new assets, no Tier3+ expansion.",
+    "primary_user": "Host-only",
+    "core_jobs": [
+      "Search last 7 days by topic via You.com",
+      "Scan results (source, excerpt/highlight, date)",
+      "Save source-linked draft questions",
+      "Open draft in the existing QuestionManager editor",
+      "Explicit host-reviewed publish flow (4 choices + correct answer)"
+    ],
+    "layout": {
+      "desktop": {
+        "grid": "lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-4",
+        "left": "Results/Drafts list in a dense ledger (ScrollArea).",
+        "right": "Inspector panel: selected result/draft details + actions (Save draft / Open in editor / Publish).",
+        "sticky": "Inspector header row sticky top-0 within panel; list header sticky top-0 within ScrollArea."
+      },
+      "mobile": {
+        "pattern": "Single column list; selecting a row opens Drawer (Vaul via shadcn Drawer) as inspector.",
+        "drawer": "h-[92dvh] with snap points optional; keep actions in a sticky bottom action bar inside drawer.",
+        "safe_area": "pb-[env(safe-area-inset-bottom)] for bottom bars"
+      }
+    },
+    "command_strip_(top_of_newsroom_tab)": {
+      "use_existing_recipe": "shared_ui_recipes_to_add_(no_new_palette).command_strip",
+      "controls_order": [
+        "Query input (dominant)",
+        "Last 7 days chip (fixed, non-editable label)",
+        "Search button (primary)",
+        "Optional: domain include/exclude popover (advanced)"
+      ],
+      "spacing": "gap-2; wrap on mobile; keep Search button full-width on xs.",
+      "testids": [
+        "newsroom-command-strip",
+        "newsroom-query-input",
+        "newsroom-search-button",
+        "newsroom-freshness-chip"
+      ]
+    },
+    "results_list_row_spec": {
+      "row_height": "min-h-[56px] (dense, readable)",
+      "row_classes": "flex items-start gap-3 px-3 py-2 border-b border-[color:var(--hh-line)] hover:bg-[color:var(--hh-raised)] transition-colors duration-150",
+      "left_gutter": "16px favicon/avatar square OR source initial badge (no images beyond favicon_url if provided by API)",
+      "content": [
+        "Title (1 line, truncate)",
+        "Excerpt/highlight (2 lines clamp, muted)",
+        "Meta line: domain • publication date (tabular nums)"
+      ],
+      "selection": "Use the same selected treatment as QuestionManager rows: subtle raised bg + cyan 3px spine.",
+      "right_side": "Save Draft icon button + external link icon button (hidden until hover on desktop; always visible on touch).",
+      "testids": [
+        "newsroom-results-list",
+        "newsroom-result-row",
+        "newsroom-result-row-select",
+        "newsroom-result-save-draft-button",
+        "newsroom-result-open-source-link"
+      ]
+    },
+    "drafts_list": {
+      "placement": "Second tab or segmented control inside Newsroom: Results | Drafts (Tabs component).",
+      "draft_row": "Reuse QuestionManager compact row styling; add a small 'SOURCE' chip + date.",
+      "empty_state": "Muted copy + one ghost button: 'Search news' or 'Clear filters'. No illustrations.",
+      "testids": [
+        "newsroom-drafts-tab",
+        "newsroom-draft-row",
+        "newsroom-open-draft-in-editor-button"
+      ]
+    },
+    "inspector_panel": {
+      "container": "hh-panel overflow-hidden",
+      "header": "Compact: title + source chip + date; actions aligned right on desktop.",
+      "sections": [
+        "Source block: favicon + domain + full URL (truncate with copy button)",
+        "Excerpt block: highlights rendered as bullet list or quoted paragraphs",
+        "Draft linkage: show whether a draft exists for this source",
+        "Actions: Save Draft / Open in Editor / Publish (Publish disabled until host reviewed)"
+      ],
+      "progressive_disclosure": "Put raw JSON / extra metadata behind Collapsible labeled 'Details'.",
+      "testids": [
+        "newsroom-inspector",
+        "newsroom-inspector-source-url",
+        "newsroom-inspector-copy-url-button",
+        "newsroom-inspector-save-draft-button",
+        "newsroom-inspector-open-editor-button",
+        "newsroom-inspector-publish-button",
+        "newsroom-inspector-details-collapsible"
+      ]
+    },
+    "publish_review_gate": {
+      "rule": "Publishing requires explicit host review: 4 choices present + correct answer selected + source attached.",
+      "ui_pattern": "In editor, show a small 'REVIEW REQUIRED' stamp (hh-stamp) until conditions met; then enable Publish.",
+      "feedback": "If blocked, show inline Alert (shadcn Alert) above Publish with i18n string; also Sonner toast on click.",
+      "testids": [
+        "newsroom-review-required-alert",
+        "newsroom-publish-disabled-reason"
+      ]
+    },
+    "loading_empty_error_states_(EN_only_strings_via_i18n)": {
+      "loading": "Use shadcn Skeleton rows (6–8) matching row height; keep list header visible.",
+      "empty": "No results: show muted message + tips (try broader topic) + keep query in input.",
+      "error": "Use Alert with destructive accent; never show credentials; include 'Try again' ghost button.",
+      "unavailable": "If You.com API unavailable: show a calm banner in inspector + disable Search button with tooltip."
+    },
+    "components_(must_reuse_existing_shadcn)_paths": {
+      "list_and_structure": [
+        "/app/frontend/src/components/ui/scroll-area.jsx",
+        "/app/frontend/src/components/ui/separator.jsx",
+        "/app/frontend/src/components/ui/tabs.jsx",
+        "/app/frontend/src/components/ui/collapsible.jsx",
+        "/app/frontend/src/components/ui/table.jsx (optional for desktop header alignment)"
+      ],
+      "overlays": [
+        "/app/frontend/src/components/ui/drawer.jsx (mobile inspector)",
+        "/app/frontend/src/components/ui/dialog.jsx (confirm publish / discard draft)",
+        "/app/frontend/src/components/ui/popover.jsx (advanced filters)",
+        "/app/frontend/src/components/ui/tooltip.jsx"
+      ],
+      "feedback": [
+        "/app/frontend/src/components/ui/alert.jsx",
+        "/app/frontend/src/components/ui/skeleton.jsx",
+        "/app/frontend/src/components/ui/sonner.jsx"
+      ],
+      "inputs": [
+        "/app/frontend/src/components/ui/input.jsx",
+        "/app/frontend/src/components/ui/button.jsx",
+        "/app/frontend/src/components/ui/badge.jsx"
+      ]
+    },
+    "micro_interactions_(keep_calm)": {
+      "row_hover": "Only background tint + reveal actions (opacity transition 150ms).",
+      "save_draft": "On click: apply .hh-pop to icon button; toast 'Draft saved'.",
+      "external_link": "Open in new tab; show subtle tooltip 'Open source'.",
+      "scroll": "Sticky headers use backdrop blur via existing .hh-editor style only if already present; otherwise solid bg to avoid shimmer."
+    },
+    "data_integrity_messaging": {
+      "rule": "Position a small disclaimer under results header: 'Search results are for research; verify before publishing.'",
+      "style": "hh-meta + muted; no alarmist red."
+    },
+    "instructions_to_main_agent": [
+      "Append-only: do not change existing palette/tokens; reuse hh-workspace density and row patterns.",
+      "Newsroom should feel like a ledger: thin separators, sticky headers, master-detail inspector.",
+      "Use You.com results fields (title/url/description/highlights/favicon/date) as the only content; do not scrape.",
+      "All new interactive + key info elements must include data-testid (kebab-case).",
+      "Keep implementation in .js/.jsx; no .tsx patterns."
+    ]
+  }

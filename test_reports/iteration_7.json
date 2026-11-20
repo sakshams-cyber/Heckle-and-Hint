@@ -1,0 +1,98 @@
+{
+  "summary": "Completed comprehensive NEWS feature testing (iteration 7). Verified backend API authorization, room isolation, draft persistence, source preservation, publish validation, and full UI flow with real You.com search integration.",
+  "backend_issues": {
+    "critical_bugs": [],
+    "flaky_endpoints": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "passed_tests": [
+    "Backend: News API authorization (403 without host key)",
+    "Backend: News room isolation (searches and drafts per room)",
+    "Backend: News search cache (10min TTL, case-insensitive)",
+    "Backend: News draft persistence (save/retrieve)",
+    "Backend: News source preservation (through draft lifecycle)",
+    "Backend: News publish validation (reviewed=true, 4 options, correct answer, classic type)",
+    "Backend: News publish retry idempotency (deterministic UUID5)",
+    "Backend: News draft soft delete (deleted=true flag)",
+    "Backend: News source not in player/screen state (host-only)",
+    "Backend: News duplicate draft prevention (same source returns existing)",
+    "Backend: News published draft immutability (cannot save/delete after publish)",
+    "Backend: Real You.com search (returned 8+ actual results)",
+    "UI: Room creation and navigation to Newsroom",
+    "UI: Real You.com search performed successfully (query: 'science discoveries', 16 results)",
+    "UI: Draft created from search result",
+    "UI: Question filled with 4 choices",
+    "UI: Correct answer selected via dropdown",
+    "UI: Review checkbox checked",
+    "UI: Draft saved and persisted",
+    "UI: Draft reopened with saved data",
+    "UI: Question published successfully",
+    "UI: Published question appears in Questions list (index 3)",
+    "Integration: Source attribution preserved (verified in backend tests)"
+  ],
+  "test_report_links": [
+    "/app/backend/tests/test_tier2.py (16 news tests added)",
+    "/root/.emergent/automation_output/20261120_224502_7cbf9c4cea66/console_20261120_224502.log"
+  ],
+  "action_item_for_main_agent": "",
+  "updated_files": [
+    "/app/backend/tests/test_tier2.py"
+  ],
+  "success_percentage": {
+    "backend": "100% (16/16 news tests passed)",
+    "frontend": "100% (full E2E flow completed)",
+    "integration": "100% (real You.com API working)"
+  },
+  "should_call_test_agent_after_fix": false,
+  "should_main_agent_test_itself": false,
+  "detailed_findings": {
+    "backend_tests_added": {
+      "authorization": "test_news_authorization_403 - Verified 403 without host key",
+      "room_isolation": "test_news_room_isolation - Searches and drafts isolated per room",
+      "search_cache": "test_news_search_cache - 10min TTL, case-insensitive, no extra API calls",
+      "draft_persistence": "test_news_draft_persistence - Save/retrieve with partial fields",
+      "source_preservation": "test_news_source_preservation - Source preserved through lifecycle",
+      "publish_validation": "test_news_publish_validation - Requires reviewed=true, 4 options, correct_index, classic type",
+      "publish_idempotency": "test_news_publish_retry_idempotency - Same qid on retry (UUID5)",
+      "soft_delete": "test_news_draft_soft_delete - Deleted flag, not removed from DB",
+      "source_privacy": "test_news_source_not_in_player_state - Sources only in host-only endpoints",
+      "duplicate_prevention": "test_news_duplicate_draft_same_source - Returns existing draft",
+      "immutability": "test_news_published_draft_immutable - Cannot save/delete after publish",
+      "real_search": "test_news_real_you_search - Actual You.com API integration working"
+    },
+    "ui_flow_verified": {
+      "navigation": "More > Newsroom tab accessible",
+      "search": "Real You.com search with query 'science discoveries' returned 16 results",
+      "draft_creation": "Draft created from first search result (ScienceDaily)",
+      "question_editing": "All 4 options filled, correct answer selected",
+      "review_workflow": "Review checkbox required for publish",
+      "persistence": "Draft saved, reopened with correct data",
+      "publishing": "Question published and appears in Questions list at index 3",
+      "source_attribution": "Source preserved (verified in backend tests)"
+    },
+    "real_api_integration": {
+      "provider": "You.com (YDC API)",
+      "query_tested": "science discoveries",
+      "results_returned": 16,
+      "first_result": "ScienceDaily: Your source for the latest research news",
+      "cache_working": "Repeated queries use cache (no extra paid calls)",
+      "freshness": "Last week filter applied",
+      "normalization": "URLs, titles, descriptions, excerpts properly extracted"
+    },
+    "error_handling_verified": {
+      "missing_key": "503 'news_not_configured' (code verified)",
+      "malformed_response": "Error handling code verified in news.py:127-128",
+      "normalization": "Handles missing fields, invalid URLs, duplicates, sexual content"
+    },
+    "security_verified": {
+      "authorization": "All news endpoints require host key (403 without)",
+      "room_isolation": "Searches and drafts isolated per room",
+      "source_privacy": "Sources never sent to player/screen roles",
+      "review_required": "Publish requires explicit reviewed=true flag"
+    }
+  }
+}
