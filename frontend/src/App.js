@@ -1,57 +1,43 @@
-import { useEffect } from "react";
+import React from "react";
 import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-import { HOME } from "@/constants/testIds";
+import { BrowserRouter, Route, Routes, useParams } from "react-router-dom";
+import { Toaster } from "sonner";
+import { LangProvider } from "@/lib/lang";
+import Landing from "@/pages/Landing";
+import HostSetup from "@/pages/HostSetup";
+import HostConsole from "@/pages/HostConsole";
+import BigScreen from "@/pages/BigScreen";
+import Join from "@/pages/Join";
+import Play from "@/pages/Play";
+import WrongCode from "@/pages/WrongCode";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
-
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
-  return (
-    // The marker attribute below lets the platform probe detect the stock splash — remove it with this page
-    <div data-emergent-splash>
-      <header className="App-header">
-        <a
-          data-testid={HOME.emergentLink}
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
-
-function App() {
-  return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </div>
-  );
+function Keyed({ C }) {
+  const { code } = useParams();
+  return <C key={code} />;
 }
 
-export default App;
+export default function App() {
+  return (
+    <LangProvider>
+      <div className="App">
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/host" element={<HostSetup />} />
+            <Route path="/host/:code" element={<Keyed C={HostConsole} />} />
+            <Route path="/screen/:code" element={<Keyed C={BigScreen} />} />
+            <Route path="/join/:code" element={<Keyed C={Join} />} />
+            <Route path="/play/:code" element={<Keyed C={Play} />} />
+            <Route path="*" element={<WrongCode />} />
+          </Routes>
+        </BrowserRouter>
+        <Toaster
+          position="top-center"
+          toastOptions={{
+            style: { background: "#1F1F2B", color: "#F5F5F7", border: "2px solid #000", boxShadow: "4px 4px 0 #000", borderRadius: 0, fontFamily: "Be Vietnam Pro", fontWeight: 600 },
+          }}
+        />
+      </div>
+    </LangProvider>
+  );
+}
