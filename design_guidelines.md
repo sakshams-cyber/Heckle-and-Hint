@@ -1,3 +1,10 @@
+# Latest user direction — original neon restored
+
+The user explicitly reversed the playful-poster redesign: “keep neon lights theme” and “revert to the original with the swinging sign.” Preserve the original Be Vietnam Pro typography, uppercase glowing wordmark, squared corners and animated swinging landing sign. Do not reintroduce the warm-paper/Fredoka/Montserrat redesign. Keep the previously removed marquee ticker absent.
+
+The newly requested per-question Single choice / Open ended selector remains authorized. Use a two-option shadcn RadioGroup with the original dark surfaces and cyan selected border; map to existing classic/poll behavior. Preserve existing advanced decoy/caption modes and the You.com review gate.
+
+
 {
   "VISUAL_POLISH_ADDENDUM_paper_examples_reference_only": {
     "intent": "Apply Paper-style workspace discipline (calm grid, dense lists, restrained controls) as VISUAL REFERENCE ONLY while preserving HH dark neon gig-poster identity. No new features; polish HostConsole.jsx, QuestionManager.jsx, Polls.jsx, BigScreen.jsx only.",

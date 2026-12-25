@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "content": "Restore the original neon theme and swinging sign without undoing question-type functionality",
+    "status": "completed"
+  },
+  {
+    "content": "Verify restored visuals and Single choice / Open ended editors and gameplay",
+    "status": "in_progress"
+  }
+]

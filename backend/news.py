@@ -238,7 +238,7 @@ class NewsService:
         @api.post("/rooms/{code}/news/drafts/{draft_id}/publish", response_model=OK)
         async def publish(code: str, draft_id: str, body: PublishInput, key: Optional[str] = None):
             room = await self.host(code, key)
-            if not body.reviewed or body.round_type != "classic":
+            if not body.reviewed or body.round_type not in ("classic", "poll"):
                 raise HTTPException(400, "news_review_required")
             # Serialize this room's publication; deterministic question id is an additional retry guard.
             lock = self.locks.setdefault(room["code"], asyncio.Lock())

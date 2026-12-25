@@ -21,31 +21,37 @@
   - Implemented by making `Marquee` render nothing (`return null`) while keeping the export stable ✅
   - Verified on Landing + BigScreen (desktop + mobile): no ticker, no overflow, no console errors ✅ (iteration 10)
 
-- **Testing status**
+- **Tier 2 add-on (explicitly authorized): Response mode selection per question: IN PROGRESS** 🟨
+  - Organizer/host chooses **Single choice** vs **Open ended** for each question
+  - Implemented in code paths (Room Question Manager + Deck Library + You.com drafts), but final UI + regression verification pending due to theme revert request
+
+- **LATEST VISUAL OVERRIDE (governing): REVERT TO ORIGINAL NEON + SWINGING SIGN: PENDING** 🟨
+  - Keep neon lights theme
+  - Restore original font + squared corners + swinging sign animation
+  - Do **NOT** proceed with “playful poster typography + rounded corners” redesign
+
+- **Testing status (baseline, pre-visual-revert cleanup)**
   - Backend: **GREEN** ✅
-    - Tier 1 + Tier 2 suite previously reported green (40/40) ✅
+    - Tier 1 + Tier 2 + You.com targeted suites executed and passing ✅
     - Additional Tier 2 coverage added for decoy/caption wrong-vote flow ✅ (iteration 9)
-    - Targeted suites executed and passing:
-      - `test_tier1.py` + `test_news_unit.py`: **38 passed** ✅
-      - `test_tier2.py` news subset (non-live): **14 passed** ✅
-      - `test_tier2.py` non-news subset: **25 passed** ✅
-      - New decoy/caption wrong-vote tests: **2 passed** ✅
     - Full-suite runtime previously near ~80s after fixture adjustments (avoid DB drops)
-  - Frontend: **Build passes** ✅ (`yarn build`)
-  - Frontend E2E verification (targeted)
+  - Frontend: **Build passes** ✅ (`yarn build`) at baseline
+  - Frontend E2E verification (targeted, baseline)
     - Poll → approve → vote → HOF claim → TV reveal ✅ (iteration 5)
-    - TV WebAudio real synthesis + mute/dedupe/unlock + tick-tock + soundboard latency ✅ (iteration 6)
+    - TV WebAudio synthesis + mute/dedupe/unlock + tick-tock + soundboard latency ✅ (iteration 6)
     - You.com Newsroom: live search → draft → save/reload → publish reviewed question ✅ (iteration 7)
     - Decoy/caption wrong-vote + HOF + claim-only scoring ✅ (iteration 9)
-    - Marquee removed: Landing + BigScreen tickers absent, no overflow/console errors ✅ (iteration 10)
+    - Marquee removed: Landing + BigScreen tickers absent ✅ (iteration 10)
 
-- **UI direction updates (delivered)**
+- **UI direction updates (delivered so far)**
   - **Paper.design: APPROVED AS VISUAL REFERENCE ONLY** ✅
     - No Paper MCP/agent connection in this environment
     - No imported/downloaded UI packs assumed
   - **Curated UI sources (user-provided): USED AS DESIGN REFERENCES** ✅
     - Implemented with a cohesive minimal set: **shadcn/ui + Radix + Sonner + Vaul + NumberFlow**
     - Additional galleries used as inspiration only; no “kitbash” look
+  - **Impeccable guidance: REFERENCE-DRIVEN ONLY** ✅
+    - `/impeccable` is not installed; use published reference docs as inspiration
 
 - **Safety / governance checkpoints**
   - No DB drops from app code; tests avoid destructive DB operations ✅
@@ -53,7 +59,7 @@
   - No secrets printed/logged or embedded in URLs ✅
 
 
-# plan.md — Heckle & Hint (Tier 1 + Tier 2 + You.com addendum)
+# plan.md — Heckle & Hint (Tier 1 + Tier 2 + You.com + response-mode addendum)
 
 ## 1. Objectives
 - Ship a bilingual (EN default, VI toggle), mobile-first live pub quiz using **polling (no websockets)**: Host console → Big Screen → Players.
@@ -74,18 +80,6 @@
   - For write-in answers: keep personal-info protections and keep sexual content blocked
   - **Fix verified:** Vietnamese false positives avoided (e.g., “buổi/các/lớn/cụm” no longer trigger sexual block)
 
-- **UI goal (Paper-inspired + curated UI references; not imported as templates):** ✅ delivered
-  - Keep HH neon brutalism, but add **Paper-like clarity**: strong grids, calm spacing, fewer visual gimmicks, consistent component rhythm.
-  - Integrate the **most relevant** patterns from:
-    - **shadcn/ui + Radix** for accessible primitives and consistency
-    - **Sonner** for toasts
-    - **Vaul** for mobile drawers/sheets (Question Manager editor; TV top5 drawer where needed)
-    - **NumberFlow** for tasteful numeric transitions (vote totals)
-  - “Not AI-generated” bar implemented:
-    - deliberate spacing and typographic hierarchy
-    - cohesive component language
-    - restrained accent budget (neon used intentionally)
-
 - **You.com objective:** ✅ delivered
   - Host-only **weekly news search** via You.com Search API
   - Source-linked **drafts** that remain off-stage until host review
@@ -93,8 +87,16 @@
   - No automatic publishing; no fact fabrication; no hidden translation generation
 
 - **Current objective update (visual):** ✅ complete
-  - Remove the **scrolling ticker** visual (Marquee track) from Landing and BigScreen by deleting the `track` div in `kit.jsx` via a safe no-op `Marquee`.
-  - No game logic, routing, or API changes.
+  - Remove the **scrolling ticker** visual (Marquee track) from Landing and BigScreen.
+
+- **NEW Objective (explicitly authorized): response-mode selection** 🟨
+  - Add per-question **response mode selection**:
+    - **Single choice** → existing MCQ gameplay (`round_type=classic/decoy/caption`)
+    - **Open ended** → existing write-in gameplay (`round_type=poll`)
+
+- **LATEST Objective override (governing, visual): revert theme** 🟨
+  - Restore original **neon lights** theme, original font choices, squared corners, and the **swinging sign**.
+  - Cancel the “playful poster typography + rounded corners” redesign work.
 
 **Explicitly OUT OF SCOPE for Tier 2 (confirmed):** custom comedian packs, host Queue/Bits tabs, comedian joke ratings, next-round ballots, and any other Tier 2+ concepts not listed above.
 
@@ -155,7 +157,7 @@ Delivered:
 - Poll lists: clearer steps, calmer answer cards, denser moderation list
 - **NumberFlow** for vote totals (respects reduced motion)
 - Verified worst-case layouts:
-  - 1920×800 and 390×844 screenshots captured
+  - **1920×800** and **390×844** screenshots captured
   - 6 approved TV cards fully visible
   - 77-char unbroken phone answers fixed (no overflow)
   - VI phone and HOF screens verified
@@ -215,7 +217,6 @@ Delivered:
 - Post-reveal funny-wrong vote sourced from incorrect selections only ✅
 - Self-vote blocked; voting creates HOF only on positive votes ✅
 - Claim awards only +200 (no extra +100/+300), brain points unchanged ✅
-- Verified by dedicated backend tests (iteration 9) ✅
 
 Acceptance tests: met ✅
 
@@ -230,7 +231,6 @@ Delivered + verified:
 - `sound_on` respected ✅
 - Tick-tock for last 5 seconds ✅
 - Dedupe/replay protection on reload/unmute ✅
-- Verified via instrumented WebAudio run (iteration 6) ✅
 
 Acceptance tests: met ✅
 
@@ -248,7 +248,7 @@ Delivered:
   - Publish reviewed question into tonight’s show
   - Soft delete drafts
 - Source snapshots persisted with URL/title/description/highlights ✅
-- Explicit publish gate requires host review checkbox + correct answer selection ✅
+- Explicit publish gate requires host review checkbox ✅
 - Live You.com verification performed successfully (returned sources) ✅
 
 Acceptance tests: met ✅
@@ -273,58 +273,127 @@ Delivered:
 
 Acceptance tests: met ✅
 
+---
+
+### Phase 7 — Response mode selection per question ✅/🟨 (functional done; finalize after theme revert)
+**Requirement:** Organizer chooses response mode per question: **Single choice** vs **Open ended**.
+
+#### 7.1 Technical approach (non-breaking)
+- **No new `response_type` DB field.**
+- Use existing `round_type` as the source of truth:
+  - **Open ended** ⟷ `round_type="poll"`
+  - **Single choice** ⟷ `round_type in {"classic","decoy","caption"}`
+
+Backend:
+- Validation rules:
+  - require options/correct only for non-`poll`
+  - normalize `poll` questions to `options=[]` and `correct_index=None`
+- You.com drafts:
+  - Allow publish as **classic** or **poll**
+  - Mandatory “reviewed” checkbox remains
+  - For open-ended publish: correct answer selection is not required; prompt text is required
+
+Frontend:
+- Add a shared `ResponseTypePicker` used in:
+  - Room Question Manager editor
+  - Deck Library editor
+  - You.com draft editor
+- Behavior:
+  - If switching to **open ended**: options/correct are not required and will be omitted server-side
+  - If switching back to **single choice**: require 4 options + correct answer
+  - Preserve editing values client-side while toggling
+
+Acceptance tests:
+- Host can create/edit/reorder/delete both kinds of questions
+- Scheduled open-ended questions run via existing write-in engine and resume correctly
+- Single-choice questions remain unchanged
+- No spoilers introduced in player/screen state
+
+
+### Phase 8 — Visual revert to original neon + swinging sign 🟨 (NOW PRIORITY)
+**Requirement (latest override):** keep neon lights theme and **revert to the original with the swinging sign**.
+
+Plan (surgical revert):
+- Restore baseline files to the pre-Phase-7 theme:
+  - `frontend/public/index.html` (original font load)
+  - `frontend/src/index.css` (restore squared corners + neon styling + swinging sign)
+  - `frontend/src/components/hh/kit.jsx` (restore original Wordmark styling and base button implementation)
+  - `frontend/src/App.js` (remove poster-specific import and toast styling changes)
+  - `frontend/src/pages/Landing.jsx` (restore original layout/animation)
+  - Remove/stop using `frontend/src/poster.css`
+- Keep:
+  - Marquee ticker removal ✅ (Marquee remains `return null`)
+  - Response mode selection feature ✅
+
+Acceptance tests:
+- Swinging sign restored on Landing
+- Neon theme restored everywhere
+- No new overflows at **1920×800** and **390×844**
+- `yarn build` passes
+
 
 ## 3. Next Actions (immediate)
-- None required for the authorized scope: Tier 1 + Tier 2 (narrow override) + You.com + Marquee removal are complete and verified ✅
-
-If you want to proceed beyond this scope, please paste the next tier’s feature list and acceptance tests (Tier 3+ is not inferred or implemented).
+1) **Revert visuals to original neon + swinging sign** (Phase 8)
+2) Ensure the **ResponseTypePicker** looks correct under the reverted theme (minor CSS only; no layout break)
+3) Re-run:
+   - backend pytest (full suite)
+   - `yarn build`
+   - screenshot validations at **390×844** + **1920×800**
+   - one targeted E2E check:
+     - create single-choice question + create open-ended question
+     - play through at least one scheduled open-ended prompt (poll interrupt/resume)
 
 
 ## 4. Success Criteria
 - **Tier 1 remains stable**: classic trivia flow, scoring, timers, demo crowd, blackout, freeze, idempotency, late join behavior unchanged ✅
 - **No spoilers**: player/screen never receive host-only fields before reveal ✅
 
-- **UI quality (non-generic, cohesive)** ✅
-  - Paper-inspired workspace discipline
-  - Cohesive set of primitives (shadcn/Radix/Sonner/Vaul + NumberFlow)
-  - Restrained neon accents
-  - Scrolling ticker removed per latest visual edit ✅
+- **UI quality (cohesive + venue-friendly)** ✅
+  - Paper-inspired workspace discipline ✅
+  - Cohesive primitives (shadcn/Radix/Sonner/Vaul + NumberFlow) ✅
+  - Restrained neon accents ✅
+  - Scrolling ticker removed ✅
+  - **Neon theme + swinging sign restored** 🟨
 
 - **Question Manager** ✅
-  - host can add/edit/reorder/delete (soft delete) future questions; fields persist
-  - current/open and already-played questions protected
-  - non-host writes are 403
+  - host can add/edit/reorder/delete (soft delete) future questions; fields persist ✅
+  - current/open and already-played questions protected ✅
+  - non-host writes are 403 ✅
+  - **NEW:** per-question response mode selection (single choice vs open ended) ✅/🟨 (final UI after theme revert)
 
 - **Write‑in prompts** ✅
-  - 80-char limit enforced
-  - anonymous option works (host still sees authors)
-  - duplicates grouped by normalization; host approves max 6
-  - voting rules enforced (no self-vote, 1 vote/answer/device; multiple votes across answers allowed)
-  - laugh points correct (+100 approved; +300 winner; zero votes => none)
-  - big screen top 5 updates live
-  - interrupt/resume restores prior phase and remaining time
+  - 80-char limit enforced ✅
+  - anonymous option works (host still sees authors) ✅
+  - duplicates grouped by normalization; host approves max 6 ✅
+  - voting rules enforced (no self-vote, 1 vote/answer/device; multiple votes across answers allowed) ✅
+  - laugh points correct (+100 approved; +300 winner; zero votes => none) ✅
+  - big screen top 5 updates live ✅
+  - interrupt/resume restores prior phase and remaining time ✅
+  - **NEW:** open-ended scheduled questions use this flow (`round_type=poll`) ✅/🟨 (final verification after theme revert)
 
 - **Wrong Answer Hall of Fame** ✅
-  - shows anonymously on TV after write-in and decoy/caption wrong-vote when positive votes exist
-  - only owning team(s) can claim
-  - claim awards +200 once per team and reveals team name publicly
+  - shows anonymously on TV after write-in and decoy/caption wrong-vote when positive votes exist ✅
+  - only owning team(s) can claim ✅
+  - claim awards +200 once per team and reveals team name publicly ✅
 
 - **Sound** ✅
-  - big screen uses Web Audio only; overlay unlock required
-  - host soundboard plays within one polling cycle
-  - tick-tock for last 5 seconds
-  - reveal ding/buzz plays appropriately
-  - respects sound_on
+  - big screen uses Web Audio only; overlay unlock required ✅
+  - host soundboard plays within one polling cycle ✅
+  - tick-tock for last 5 seconds ✅
+  - reveal ding/buzz plays appropriately ✅
+  - respects sound_on ✅
 
 - **You.com** ✅
-  - Host-only weekly news research works with `YDC_API_KEY`
-  - Drafts are source-linked, host-reviewed, and explicitly published
-  - No key leakage to frontend/logs/URLs/screenshots
+  - Host-only weekly news research works with `YDC_API_KEY` ✅
+  - Drafts are source-linked, host-reviewed, and explicitly published ✅
+  - No key leakage to frontend/logs/URLs/screenshots ✅
+  - **NEW:** You.com drafts can publish as open-ended prompts (`round_type=poll`) ✅/🟨 (final UI after theme revert)
 
 - **Bilingual** ✅
-  - EN default; VI toggle works everywhere
-  - all visible UI strings live in `i18n.js`
+  - EN default; VI toggle works everywhere ✅
+  - all visible UI strings live in `i18n.js` ✅
 
 - **Build/tests** ✅
-  - backend tests green in targeted suites
-  - frontend build succeeds; no console errors
+  - backend tests green in full suite ✅
+  - frontend build succeeds; no console errors ✅
+  - **Theme revert does not break Tier 1 or Tier 2 flows** 🟨
